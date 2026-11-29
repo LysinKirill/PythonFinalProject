@@ -1,6 +1,8 @@
-"""Application entry point: FastAPI factory and root router setup."""
+"""Application entry point: FastAPI factory and router setup."""
 
 from fastapi import FastAPI
+
+from app.api import auth, users
 
 
 def create_app() -> FastAPI:
@@ -13,7 +15,14 @@ def create_app() -> FastAPI:
     )
 
 
-app = create_app()
+def register_routers(application: FastAPI) -> FastAPI:
+    """Attach all API routers to the application."""
+    application.include_router(auth.router)
+    application.include_router(users.router)
+    return application
+
+
+app = register_routers(create_app())
 
 
 @app.get("/health", tags=["system"])
