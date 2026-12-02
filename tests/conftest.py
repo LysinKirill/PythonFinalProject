@@ -69,3 +69,10 @@ def auth_headers(client: TestClient, email: str = "alice@example.com", **kwargs)
     register_user(client, email, **kwargs)
     token = login(client, email, kwargs.get("password", "Str0ngPass!"))
     return {"Authorization": f"Bearer {token}"}
+
+
+def login_headers(
+    client: TestClient, email: str = "alice@example.com", password: str = "Str0ngPass!"
+) -> dict:
+    """Return Authorization headers for an already registered user."""
+    return {"Authorization": f"Bearer {login(client, email, password)}"}

@@ -2,7 +2,7 @@
 
 from fastapi import FastAPI
 
-from app.api import auth, users
+from app.api import auth, boards, users
 
 
 def create_app() -> FastAPI:
@@ -19,6 +19,7 @@ def register_routers(application: FastAPI) -> FastAPI:
     """Attach all API routers to the application."""
     application.include_router(auth.router)
     application.include_router(users.router)
+    application.include_router(boards.router)
     return application
 
 
