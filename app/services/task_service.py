@@ -1,0 +1,196 @@
+"""Task management business logic: CRUD, filtering and status transitions."""
+
+from collections.abc import Sequence
+
+from sqlalchemy import Select, case, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.board import Board, BoardMember
+from app.models.enums import TaskPriority, TaskStatus
+from app.models.task import Task
+from app.models.user import User
+from app.schemas.task import TaskCreate, TaskStatusUpdate, TaskUpdate
+from app.services.exceptions import InvalidOperationError, NotFoundError, PermissionDeniedError
+
+# Legal kanban transitions: a task must pass through "in progress"
+# on its way to "done", and a done task is reopened via "in progress".
+ALLOWED_TRANSITIONS: dict[TaskStatus, set[TaskStatus]] = {
+    TaskStatus.TODO: {TaskStatus.IN_PROGRESS},
+    TaskStatus.IN_PROGRESS: {TaskStatus.TODO, TaskStatus.DONE},
+    TaskStatus.DONE: {TaskStatus.IN_PROGRESS},
+}
+
+# Priority sort must follow the enum declaration order, not the raw
+# string value, so an explicit CASE expression is used.
+_PRIORITY_ORDER = case(
+    (Task.priority == TaskPriority.LOW, 0),
+    (Task.priority == TaskPriority.MEDIUM, 1),
+    (Task.priority == TaskPriority.HIGH, 2),
+)
+
+
+async def _require_board_member(session: AsyncSession, board_id: int, user_id: int) -> BoardMember:
+    """Ensure the board exists and the user is its member.
+
+    The board existence check comes first so that an unknown board id
+    yields 404 regardless of membership.
+    """
+    board = await session.get(Board, board_id)
+    if board is None:
+        raise NotFoundError("Board not found")
+    membership = await session.get(BoardMember, (board_id, user_id))
+    if membership is None:
+        raise PermissionDeniedError("You are not a member of this board")
+    return membership
+
+
+def _apply_filters(
+    query: Select,
+    status: TaskStatus | None,
+    priority: TaskPriority | None,
+    assignee_id: int | None,
+) -> Select:
+    """Append optional list filters to the query."""
+    if status is not None:
+        query = query.where(Task.status == status)
+    if priority is not None:
+        query = query.where(Task.priority == priority)
+    if assignee_id is not None:
+        query = query.where(Task.assignee_id == assignee_id)
+    return query
+
+
+def _apply_ordering(query: Select, ordering: str) -> Select:
+    """Append an ordering clause; a leading '-' means descending."""
+    descending = ordering.startswith("-")
+    field = ordering.removeprefix("-")
+
+    columns = {
+        "created_at": Task.created_at,
+        "due_date": Task.due_date,
+        "priority": _PRIORITY_ORDER,
+    }
+    column = columns[field]
+    if descending:
+        query = query.order_by(column.desc())
+    elif field == "due_date":
+        # Overdue planning is easier when tasks without a due date come last.
+        query = query.order_by(column.asc().nulls_last())
+    else:
+        query = query.order_by(column.asc())
+    return query
+
+
+async def create_task(session: AsyncSession, user: User, board_id: int, data: TaskCreate) -> Task:
+    """Create a task in the initial "to do" state on the given board."""
+    await _require_board_member(session, board_id, user.id)
+
+    if data.assignee_id is not None:
+        await _require_assignee_is_member(session, board_id, data.assignee_id)
+
+    task = Task(
+        board_id=board_id,
+        title=data.title,
+        description=data.description,
+        priority=data.priority,
+        assignee_id=data.assignee_id,
+        reporter_id=user.id,
+        due_date=data.due_date,
+        status=TaskStatus.TODO,
+    )
+    session.add(task)
+    await session.commit()
+    await session.refresh(task)
+    return task
+
+
+async def _require_assignee_is_member(
+    session: AsyncSession, board_id: int, assignee_id: int
+) -> None:
+    """Ensure the assignee is a board member (business rule of the board)."""
+    membership = await session.get(BoardMember, (board_id, assignee_id))
+    if membership is None:
+        raise InvalidOperationError("The assignee must be a member of this board")
+
+
+async def _get_task_or_raise(session: AsyncSession, board_id: int, task_id: int) -> Task:
+    """Fetch a task by id and board, or raise ``NotFoundError``."""
+    task = await session.get(Task, task_id)
+    if task is None or task.board_id != board_id:
+        raise NotFoundError("Task not found")
+    return task
+
+
+async def list_tasks(
+    session: AsyncSession,
+    user: User,
+    board_id: int,
+    status: TaskStatus | None = None,
+    priority: TaskPriority | None = None,
+    assignee_id: int | None = None,
+    ordering: str = "created_at",
+    limit: int = 20,
+    offset: int = 0,
+) -> Sequence[Task]:
+    """List board tasks with optional filters, ordering and pagination."""
+    await _require_board_member(session, board_id, user.id)
+
+    query = select(Task).where(Task.board_id == board_id)
+    query = _apply_filters(query, status, priority, assignee_id)
+    query = _apply_ordering(query, ordering)
+    query = query.limit(limit).offset(offset)
+
+    result = await session.scalars(query)
+    return list(result)
+
+
+async def get_task(session: AsyncSession, user: User, board_id: int, task_id: int) -> Task:
+    """Return a single task of the board."""
+    await _require_board_member(session, board_id, user.id)
+    return await _get_task_or_raise(session, board_id, task_id)
+
+
+async def update_task(
+    session: AsyncSession, user: User, board_id: int, task_id: int, data: TaskUpdate
+) -> Task:
+    """Update task attributes (not the status, which has a dedicated endpoint)."""
+    await _require_board_member(session, board_id, user.id)
+    task = await _get_task_or_raise(session, board_id, task_id)
+
+    updates = data.model_dump(exclude_unset=True)
+    if "assignee_id" in updates and updates["assignee_id"] is not None:
+        await _require_assignee_is_member(session, board_id, updates["assignee_id"])
+
+    for field, value in updates.items():
+        setattr(task, field, value)
+    await session.commit()
+    await session.refresh(task)
+    return task
+
+
+async def update_task_status(
+    session: AsyncSession, user: User, board_id: int, task_id: int, data: TaskStatusUpdate
+) -> Task:
+    """Move a task along the kanban workflow, validating the transition."""
+    await _require_board_member(session, board_id, user.id)
+    task = await _get_task_or_raise(session, board_id, task_id)
+
+    allowed = ALLOWED_TRANSITIONS[task.status]
+    if data.status not in allowed:
+        raise InvalidOperationError(
+            f"Transition {task.status.value} -> {data.status.value} is not allowed"
+        )
+
+    task.status = data.status
+    await session.commit()
+    await session.refresh(task)
+    return task
+
+
+async def delete_task(session: AsyncSession, user: User, board_id: int, task_id: int) -> None:
+    """Delete a task together with its comments."""
+    await _require_board_member(session, board_id, user.id)
+    task = await _get_task_or_raise(session, board_id, task_id)
+
+    await session.delete(task)
+    await session.commit()
