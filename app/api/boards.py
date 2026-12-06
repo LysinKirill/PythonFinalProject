@@ -11,6 +11,7 @@ from app.schemas.board import (
     BoardMemberRead,
     BoardRead,
     BoardReadDetailed,
+    BoardStats,
     BoardUpdate,
 )
 from app.services import board_service
@@ -128,4 +129,17 @@ async def remove_member(
     try:
         await board_service.remove_member(session, current_user, board_id, user_id)
     except (NotFoundError, PermissionDeniedError, MemberNotFoundError) as error:
+        raise _to_http(error) from None
+
+
+@router.get("/{board_id}/stats", response_model=BoardStats)
+async def get_board_stats(
+    board_id: int,
+    current_user: User = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
+) -> BoardStats:
+    """Aggregate task statistics for the board (counts by status and overdue)."""
+    try:
+        return await board_service.get_board_stats(session, current_user, board_id)
+    except (NotFoundError, PermissionDeniedError) as error:
         raise _to_http(error) from None

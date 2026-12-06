@@ -29,7 +29,7 @@ _PRIORITY_ORDER = case(
 )
 
 
-async def _require_board_member(session: AsyncSession, board_id: int, user_id: int) -> BoardMember:
+async def require_board_member(session: AsyncSession, board_id: int, user_id: int) -> BoardMember:
     """Ensure the board exists and the user is its member.
 
     The board existence check comes first so that an unknown board id
@@ -83,7 +83,7 @@ def _apply_ordering(query: Select, ordering: str) -> Select:
 
 async def create_task(session: AsyncSession, user: User, board_id: int, data: TaskCreate) -> Task:
     """Create a task in the initial "to do" state on the given board."""
-    await _require_board_member(session, board_id, user.id)
+    await require_board_member(session, board_id, user.id)
 
     if data.assignee_id is not None:
         await _require_assignee_is_member(session, board_id, data.assignee_id)
@@ -133,7 +133,7 @@ async def list_tasks(
     offset: int = 0,
 ) -> Sequence[Task]:
     """List board tasks with optional filters, ordering and pagination."""
-    await _require_board_member(session, board_id, user.id)
+    await require_board_member(session, board_id, user.id)
 
     query = select(Task).where(Task.board_id == board_id)
     query = _apply_filters(query, status, priority, assignee_id)
@@ -146,7 +146,7 @@ async def list_tasks(
 
 async def get_task(session: AsyncSession, user: User, board_id: int, task_id: int) -> Task:
     """Return a single task of the board."""
-    await _require_board_member(session, board_id, user.id)
+    await require_board_member(session, board_id, user.id)
     return await _get_task_or_raise(session, board_id, task_id)
 
 
@@ -154,7 +154,7 @@ async def update_task(
     session: AsyncSession, user: User, board_id: int, task_id: int, data: TaskUpdate
 ) -> Task:
     """Update task attributes (not the status, which has a dedicated endpoint)."""
-    await _require_board_member(session, board_id, user.id)
+    await require_board_member(session, board_id, user.id)
     task = await _get_task_or_raise(session, board_id, task_id)
 
     updates = data.model_dump(exclude_unset=True)
@@ -172,7 +172,7 @@ async def update_task_status(
     session: AsyncSession, user: User, board_id: int, task_id: int, data: TaskStatusUpdate
 ) -> Task:
     """Move a task along the kanban workflow, validating the transition."""
-    await _require_board_member(session, board_id, user.id)
+    await require_board_member(session, board_id, user.id)
     task = await _get_task_or_raise(session, board_id, task_id)
 
     allowed = ALLOWED_TRANSITIONS[task.status]
@@ -189,7 +189,7 @@ async def update_task_status(
 
 async def delete_task(session: AsyncSession, user: User, board_id: int, task_id: int) -> None:
     """Delete a task together with its comments."""
-    await _require_board_member(session, board_id, user.id)
+    await require_board_member(session, board_id, user.id)
     task = await _get_task_or_raise(session, board_id, task_id)
 
     await session.delete(task)

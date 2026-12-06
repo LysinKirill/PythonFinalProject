@@ -201,3 +201,54 @@ class TestMembers:
         response = client.delete(f"/boards/{board['id']}/members/9999", headers=headers)
 
         assert response.status_code == 404
+
+
+def create_task(client: TestClient, headers: dict, board_id: int, **kwargs) -> dict:
+    """Helper: create a task on the board and return the payload."""
+    payload = {"title": kwargs.pop("title", "Sample task")}
+    payload.update({k: v for k, v in kwargs.items() if v is not None})
+    response = client.post(f"/boards/{board_id}/tasks", headers=headers, json=payload)
+    assert response.status_code == 201, response.text
+    return response.json()
+
+
+class TestBoardStats:
+    def test_stats_counts_and_overdue(self, client: TestClient):
+        headers = auth_headers(client)
+        board = create_board(client, headers)
+        t1 = create_task(client, headers, board["id"], title="T1", due_date="2020-01-01")
+        create_task(client, headers, board["id"], title="T2")
+        t3 = create_task(client, headers, board["id"], title="T3", due_date="2020-02-01")
+        client.patch(
+            f"/boards/{board['id']}/tasks/{t3['id']}/status",
+            headers=headers,
+            json={"status": "in_progress"},
+        )
+
+        response = client.get(f"/boards/{board['id']}/stats", headers=headers)
+
+        assert response.status_code == 200
+        stats = response.json()
+        assert stats["total"] == 3
+        assert stats["todo"] == 2
+        assert stats["in_progress"] == 1
+        assert stats["done"] == 0
+        # Both T1 (todo) and T3 (in progress) are past their due date
+        # and not done, so both count as overdue.
+        assert stats["overdue"] == 2
+
+    def test_stats_requires_membership(self, client: TestClient):
+        alice = auth_headers(client, email="alice@example.com")
+        board = create_board(client, alice)
+        outsider = auth_headers(client, email="eve@example.com")
+
+        response = client.get(f"/boards/{board['id']}/stats", headers=outsider)
+
+        assert response.status_code == 403
+
+    def test_stats_unknown_board_not_found(self, client: TestClient):
+        headers = auth_headers(client)
+
+        response = client.get("/boards/999/stats", headers=headers)
+
+        assert response.status_code == 404

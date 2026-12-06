@@ -1,12 +1,21 @@
-"""Board management business logic: creation, access control, membership."""
+"""Board management business logic: creation, access control, membership, stats."""
 
-from sqlalchemy import delete, select
+from datetime import UTC, datetime
+
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.board import Board, BoardMember
-from app.models.enums import MemberRole
+from app.models.enums import MemberRole, TaskStatus
+from app.models.task import Task
 from app.models.user import User
-from app.schemas.board import BoardCreate, BoardMemberAdd, BoardMemberRead, BoardUpdate
+from app.schemas.board import (
+    BoardCreate,
+    BoardMemberAdd,
+    BoardMemberRead,
+    BoardStats,
+    BoardUpdate,
+)
 from app.services.exceptions import (
     AlreadyMemberError,
     MemberNotFoundError,
@@ -150,3 +159,31 @@ async def remove_member(session: AsyncSession, actor: User, board_id: int, user_
         delete(BoardMember).where(BoardMember.board_id == board_id, BoardMember.user_id == user_id)
     )
     await session.commit()
+
+
+async def get_board_stats(session: AsyncSession, user: User, board_id: int) -> BoardStats:
+    """Aggregate task counters for the board, including overdue tasks."""
+    board = await _get_board_or_raise(session, board_id)
+    _require_membership(await _get_membership(session, board_id, user.id))
+
+    status_rows = await session.execute(
+        select(Task.status, func.count()).where(Task.board_id == board.id).group_by(Task.status)
+    )
+    status_counts = {status: count for status, count in status_rows.all()}
+
+    today = datetime.now(UTC).date()
+    overdue = await session.scalar(
+        select(func.count()).where(
+            Task.board_id == board.id,
+            Task.status != TaskStatus.DONE,
+            Task.due_date < today,
+        )
+    )
+
+    return BoardStats(
+        total=sum(status_counts.values()),
+        todo=status_counts.get(TaskStatus.TODO, 0),
+        in_progress=status_counts.get(TaskStatus.IN_PROGRESS, 0),
+        done=status_counts.get(TaskStatus.DONE, 0),
+        overdue=overdue or 0,
+    )

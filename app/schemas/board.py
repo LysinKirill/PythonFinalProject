@@ -68,3 +68,14 @@ class BoardReadDetailed(BoardRead):
     """Board representation including the full member list."""
 
     members: list[BoardMemberRead]
+
+
+class BoardStats(BaseModel):
+    """Aggregated task statistics for a single board."""
+
+    total: int
+    todo: int
+    in_progress: int
+    done: int
+    # Tasks whose due_date has passed while not being done yet.
+    overdue: int
