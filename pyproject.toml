@@ -22,3 +22,5 @@ pythonpath = ["."]
 [tool.coverage.run]
 source = ["app"]
 omit = ["app/db/session.py"]
+# sysmon tracks coroutines running in TestClient's event loop thread reliably.
+core = "sysmon"
