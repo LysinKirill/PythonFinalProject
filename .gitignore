@@ -22,3 +22,7 @@ docs/
 setup_example/
 .DS_Store
 .claude/
+
+# Local Docker verification harness (not part of the deliverable)
+.docker-local/
+docker-compose.override.yml
