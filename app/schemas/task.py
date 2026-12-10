@@ -1,4 +1,4 @@
-"""Pydantic schemas for tasks."""
+# Pydantic schemas for tasks.
 
 from datetime import date, datetime
 

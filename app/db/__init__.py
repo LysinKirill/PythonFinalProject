@@ -1,1 +1,1 @@
-"""Database package: declarative base, engine and session factory."""
+# Database package: declarative base, engine and session factory.

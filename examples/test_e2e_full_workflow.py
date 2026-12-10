@@ -1,10 +1,9 @@
-"""End-to-end test of the full kanban workflow.
-
-Walks a realistic user journey through the public API only, from
-registration to a finished board: two users collaborate on a board,
-move a task through the kanban flow, discuss it in comments and
-check the aggregated statistics.
-"""
+# End-to-end test of the full kanban workflow.
+#
+# Walks a realistic user journey through the public API only, from
+# registration to a finished board: two users collaborate on a board,
+# move a task through the kanban flow, discuss it in comments and
+# check the aggregated statistics.
 
 from fastapi.testclient import TestClient
 from tests.conftest import login, register_user

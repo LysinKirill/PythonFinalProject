@@ -1,10 +1,9 @@
-"""Alembic migration environment.
-
-The database URL is taken from the application settings (DATABASE_URL env var),
-so migrations use exactly the same configuration as the running service.
-Async drivers (asyncpg / aiosqlite) are supported through an async engine,
-following the official Alembic async template.
-"""
+# Alembic migration environment.
+#
+# The database URL is taken from the application settings (DATABASE_URL env var),
+# so migrations use exactly the same configuration as the running service.
+# Async drivers (asyncpg / aiosqlite) are supported through an async engine,
+# following the official Alembic async template.
 
 import asyncio
 from logging.config import fileConfig

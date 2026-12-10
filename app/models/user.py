@@ -1,4 +1,4 @@
-"""User ORM model."""
+# User ORM model.
 
 from datetime import datetime
 

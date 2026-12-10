@@ -1,4 +1,4 @@
-"""Pydantic schemas for boards and board membership."""
+# Pydantic schemas for boards and board membership.
 
 from datetime import datetime
 

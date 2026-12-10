@@ -1,4 +1,4 @@
-"""Application entry point: FastAPI factory and router setup."""
+# Application entry point: FastAPI factory and router setup.
 
 from fastapi import FastAPI
 

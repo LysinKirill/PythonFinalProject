@@ -1,4 +1,4 @@
-"""Async engine and session factory for the application."""
+# Async engine and session factory for the application.
 
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 

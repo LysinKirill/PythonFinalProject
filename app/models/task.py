@@ -1,4 +1,4 @@
-"""Task ORM model."""
+# Task ORM model.
 
 from datetime import date, datetime
 

@@ -1,1 +1,1 @@
-"""Team task management (kanban) REST API."""
+# Team task management (kanban) REST API.

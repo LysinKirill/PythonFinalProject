@@ -1,4 +1,4 @@
-"""Domain exceptions raised by services and translated to HTTP errors by routers."""
+# Domain exceptions raised by services and translated to HTTP errors by routers.
 
 
 class NotFoundError(Exception):

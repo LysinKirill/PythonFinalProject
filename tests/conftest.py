@@ -1,7 +1,6 @@
-"""Shared pytest fixtures: an in-memory SQLite database and an API test client.
-
-Every test gets a fresh database, so tests are fully isolated from each other.
-"""
+# Shared pytest fixtures: an in-memory SQLite database and an API test client.
+#
+# Every test gets a fresh database, so tests are fully isolated from each other.
 
 from collections.abc import AsyncGenerator
 

@@ -1,4 +1,4 @@
-"""Pydantic schemas for task comments."""
+# Pydantic schemas for task comments.
 
 from datetime import datetime
 

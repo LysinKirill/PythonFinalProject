@@ -1,4 +1,4 @@
-"""Task management business logic: CRUD, filtering and status transitions."""
+# Task management business logic: CRUD, filtering and status transitions.
 
 from collections.abc import Sequence
 

@@ -1,4 +1,4 @@
-"""Board and board membership ORM models."""
+# Board and board membership ORM models.
 
 from datetime import datetime
 

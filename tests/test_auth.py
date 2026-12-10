@@ -1,4 +1,4 @@
-"""Tests for registration, login and authenticated user endpoints."""
+# Tests for registration, login and authenticated user endpoints.
 
 from fastapi.testclient import TestClient
 from tests.conftest import auth_headers, register_user

@@ -1,4 +1,4 @@
-"""Authentication and registration business logic."""
+# Authentication and registration business logic.
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession

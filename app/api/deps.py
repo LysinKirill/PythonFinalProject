@@ -1,4 +1,4 @@
-"""Shared FastAPI dependencies: database session and current user."""
+# Shared FastAPI dependencies: database session and current user.
 
 from collections.abc import AsyncGenerator
 

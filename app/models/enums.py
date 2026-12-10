@@ -1,4 +1,4 @@
-"""Enumerations shared by models, schemas and business logic."""
+# Enumerations shared by models, schemas and business logic.
 
 import enum
 

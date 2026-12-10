@@ -1,4 +1,4 @@
-"""Comment ORM model."""
+# Comment ORM model.
 
 from datetime import datetime
 

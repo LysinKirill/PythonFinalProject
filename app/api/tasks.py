@@ -1,4 +1,4 @@
-"""Task endpoints nested under boards."""
+# Task endpoints nested under boards.
 
 from typing import Annotated, Literal
 

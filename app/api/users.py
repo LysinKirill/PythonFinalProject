@@ -1,4 +1,4 @@
-"""User profile endpoints."""
+# User profile endpoints.
 
 from fastapi import APIRouter, Depends
 

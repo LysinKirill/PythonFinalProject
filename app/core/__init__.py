@@ -1,1 +1,1 @@
-"""Application configuration and security utilities."""
+# Application configuration and security utilities.

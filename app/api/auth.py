@@ -1,4 +1,4 @@
-"""Authentication endpoints: registration and token issuing."""
+# Authentication endpoints: registration and token issuing.
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm

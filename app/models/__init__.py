@@ -1,8 +1,7 @@
-"""SQLAlchemy ORM models.
-
-Importing every model module here guarantees that all tables are registered
-on ``Base.metadata`` before Alembic autogenerate or ``create_all`` runs.
-"""
+# SQLAlchemy ORM models.
+#
+# Importing every model module here guarantees that all tables are registered
+# on ``Base.metadata`` before Alembic autogenerate or ``create_all`` runs.
 
 from app.models.board import Board, BoardMember
 from app.models.comment import Comment
