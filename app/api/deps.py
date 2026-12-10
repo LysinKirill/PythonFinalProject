@@ -1,5 +1,3 @@
-# Shared FastAPI dependencies: database session and current user.
-
 from collections.abc import AsyncGenerator
 
 import jwt

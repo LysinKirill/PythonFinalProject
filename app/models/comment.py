@@ -1,5 +1,3 @@
-# Comment ORM model.
-
 from datetime import datetime
 
 from sqlalchemy import DateTime, ForeignKey, String, func

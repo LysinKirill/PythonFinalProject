@@ -1,5 +1,3 @@
-# User profile endpoints.
-
 from fastapi import APIRouter, Depends
 
 from app.api.deps import get_current_user

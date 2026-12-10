@@ -1,5 +1,3 @@
-# Task management business logic: CRUD, filtering and status transitions.
-
 from collections.abc import Sequence
 
 from sqlalchemy import Select, case, select

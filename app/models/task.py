@@ -1,5 +1,3 @@
-# Task ORM model.
-
 from datetime import date, datetime
 
 from sqlalchemy import Date, DateTime, Enum, ForeignKey, String, Text, func

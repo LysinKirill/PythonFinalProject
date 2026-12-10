@@ -1,5 +1,3 @@
-# Password hashing and JWT primitives used by the authentication service.
-
 from datetime import UTC, datetime, timedelta
 
 import bcrypt

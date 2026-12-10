@@ -1,5 +1,3 @@
-# Comment business logic for task discussions.
-
 from collections.abc import Sequence
 
 from sqlalchemy import select

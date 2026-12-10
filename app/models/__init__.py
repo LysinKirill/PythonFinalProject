@@ -1,4 +1,3 @@
-# SQLAlchemy ORM models.
 #
 # Importing every model module here guarantees that all tables are registered
 # on ``Base.metadata`` before Alembic autogenerate or ``create_all`` runs.

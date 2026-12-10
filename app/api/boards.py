@@ -1,5 +1,3 @@
-# Board endpoints: CRUD operations and member management.
-
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 

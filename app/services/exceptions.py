@@ -1,6 +1,3 @@
-# Domain exceptions raised by services and translated to HTTP errors by routers.
-
-
 class NotFoundError(Exception):
     """The requested entity does not exist."""
 

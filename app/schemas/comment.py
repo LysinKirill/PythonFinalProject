@@ -1,5 +1,3 @@
-# Pydantic schemas for task comments.
-
 from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator

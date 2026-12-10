@@ -1,5 +1,3 @@
-# Tests for task CRUD, filtering, pagination and status transitions.
-
 import pytest
 from fastapi.testclient import TestClient
 from tests.conftest import auth_headers, login_headers, register_user

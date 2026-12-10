@@ -1,5 +1,3 @@
-# Pydantic schemas for boards and board membership.
-
 from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator

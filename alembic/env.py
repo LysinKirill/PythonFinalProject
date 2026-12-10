@@ -1,4 +1,3 @@
-# Alembic migration environment.
 #
 # The database URL is taken from the application settings (DATABASE_URL env var),
 # so migrations use exactly the same configuration as the running service.

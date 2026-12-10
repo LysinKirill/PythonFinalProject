@@ -1,5 +1,3 @@
-# Board management business logic: creation, access control, membership, stats.
-
 from datetime import UTC, datetime
 
 from sqlalchemy import delete, func, select

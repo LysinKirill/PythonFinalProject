@@ -1,5 +1,3 @@
-# Tests for board CRUD and membership management.
-
 from fastapi.testclient import TestClient
 from tests.conftest import auth_headers, login_headers, register_user
 

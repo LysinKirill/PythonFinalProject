@@ -1,5 +1,3 @@
-# Pydantic schemas for authentication and user representation.
-
 from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field

@@ -1,5 +1,3 @@
-# Board and board membership ORM models.
-
 from datetime import datetime
 
 from sqlalchemy import DateTime, Enum, ForeignKey, String, Text, func

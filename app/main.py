@@ -1,5 +1,3 @@
-# Application entry point: FastAPI factory and router setup.
-
 from fastapi import FastAPI
 
 from app.api import auth, boards, comments, tasks, users
