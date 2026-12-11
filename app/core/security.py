@@ -25,10 +25,9 @@ def create_access_token(user_id: int) -> str:
 
 
 def decode_access_token(token: str) -> int:
-    """Validate a JWT and return the user id stored in its ``sub`` claim.
+    """Validate a JWT and return the user id from its ``sub`` claim.
 
-    Raises ``jwt.InvalidTokenError`` (or subclasses) for malformed,
-    tampered or expired tokens; callers translate that into HTTP 401.
+    Raises ``jwt.InvalidTokenError`` for bad or expired tokens.
     """
     settings = get_settings()
     payload = jwt.decode(token, settings.jwt_secret, algorithms=[settings.jwt_algorithm])

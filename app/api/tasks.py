@@ -16,7 +16,6 @@ from app.services.exceptions import (
 
 router = APIRouter(prefix="/boards/{board_id}/tasks", tags=["tasks"])
 
-# Ordering values accepted in the query string; "-" prefix means descending.
 OrderingField = Literal[
     "created_at", "-created_at", "due_date", "-due_date", "priority", "-priority"
 ]

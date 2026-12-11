@@ -28,11 +28,8 @@ _PRIORITY_ORDER = case(
 
 
 async def require_board_member(session: AsyncSession, board_id: int, user_id: int) -> BoardMember:
-    """Ensure the board exists and the user is its member.
-
-    The board existence check comes first so that an unknown board id
-    yields 404 regardless of membership.
-    """
+    """Ensure the board exists and the user is its member."""
+    # Existence is checked first so an unknown board id yields 404, not 403.
     board = await session.get(Board, board_id)
     if board is None:
         raise NotFoundError("Board not found")

@@ -15,7 +15,7 @@ async def create_comment(
     session: AsyncSession, user: User, board_id: int, task_id: int, data: CommentCreate
 ) -> Comment:
     """Add a comment to a task; any board member may comment."""
-    # Both the board existence/membership and the task-board relation are checked here.
+    # get_task also verifies board membership and the task-board relation.
     await task_service.get_task(session, user, board_id, task_id)
 
     comment = Comment(task_id=task_id, author_id=user.id, text=data.text)

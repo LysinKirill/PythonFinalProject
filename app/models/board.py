@@ -28,11 +28,7 @@ class Board(Base):
 
 
 class BoardMember(Base):
-    """Association between a board and its users with a role.
-
-    Serves as the many-to-many link table; the composite primary key
-    guarantees a user can appear in a board only once.
-    """
+    """Board-user link table; the composite key allows only one entry per user."""
 
     __tablename__ = "board_members"
 
