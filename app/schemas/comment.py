@@ -9,6 +9,7 @@ class CommentCreate(BaseModel):
     text: str = Field(min_length=1, max_length=2000)
 
     @field_validator("text")
+    @classmethod
     def text_not_blank(cls, value: str) -> str:
         """Reject comments that are empty or contain only whitespace."""
         stripped = value.strip()
