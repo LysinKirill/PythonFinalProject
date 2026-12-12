@@ -7,7 +7,7 @@ from app.core.config import get_settings
 
 
 def hash_password(password: str) -> str:
-    """Hash a plain-text password with bcrypt (salt is embedded in the hash)."""
+    """Hash a plain-text password with bcrypt."""
     return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
 
 
@@ -25,9 +25,7 @@ def create_access_token(user_id: int) -> str:
 
 
 def decode_access_token(token: str) -> int:
-    """Validate a JWT and return the user id from its ``sub`` claim.
-
-    Raises ``jwt.InvalidTokenError`` for bad or expired tokens.
+    """Validate a JWT and return the user id.
     """
     settings = get_settings()
     payload = jwt.decode(token, settings.jwt_secret, algorithms=[settings.jwt_algorithm])

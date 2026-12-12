@@ -30,7 +30,6 @@ class TaskUpdate(BaseModel):
     due_date: date | None = None
 
     @field_validator("title")
-    @classmethod
     def validate_title(cls, value: str | None) -> str | None:
         return None if value is None else _strip_or_fail(value)
 

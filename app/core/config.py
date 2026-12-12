@@ -7,12 +7,9 @@ class Settings(BaseSettings):
     """Service settings loaded from environment variables."""
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
-
-    # Async SQLAlchemy connection string. PostgreSQL in docker-compose,
-    # SQLite is used for local runs and the test suite.
     database_url: str = "postgresql+asyncpg://kanban:kanban@localhost:5432/kanban"
 
-    # JWT settings for the authentication layer.
+    # JWT settings
     jwt_secret: str = "change-me-in-production"
     jwt_algorithm: str = "HS256"
     jwt_expire_minutes: int = 60

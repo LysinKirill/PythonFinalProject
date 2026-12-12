@@ -29,7 +29,6 @@ class BoardUpdate(BaseModel):
     description: str | None = Field(default=None, max_length=5000)
 
     @field_validator("title")
-    @classmethod
     def validate_title(cls, value: str | None) -> str | None:
         return None if value is None else _strip_or_fail(value)
 

@@ -7,5 +7,4 @@ settings = get_settings()
 engine = create_async_engine(settings.database_url, echo=False)
 
 # expire_on_commit=False keeps ORM objects usable after commit,
-# which is convenient for request handlers that return them.
 async_session_factory = async_sessionmaker(engine, expire_on_commit=False)
