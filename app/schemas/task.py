@@ -13,8 +13,6 @@ class TaskCreate(BaseModel):
     description: str | None = Field(default=None, max_length=5000)
     priority: TaskPriority = TaskPriority.MEDIUM
     assignee_id: int | None = None
-    # ISO date string, e.g. "2026-12-20"; a past date is allowed
-    # and simply makes the task overdue.
     due_date: date | None = None
 
     _validate_title = field_validator("title")(_strip_or_fail)

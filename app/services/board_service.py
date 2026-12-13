@@ -28,7 +28,7 @@ async def _get_membership(session: AsyncSession, board_id: int, user_id: int) ->
 
 
 async def _get_board_or_raise(session: AsyncSession, board_id: int) -> Board:
-    """Fetch a board by id or raise ``NotFoundError``."""
+    """Fetch a board by id or raise NotFoundError."""
     board = await session.get(Board, board_id)
     if board is None:
         raise NotFoundError("Board not found")

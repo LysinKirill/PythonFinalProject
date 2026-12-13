@@ -109,7 +109,7 @@ async def _require_assignee_is_member(
 
 
 async def _get_task_or_raise(session: AsyncSession, board_id: int, task_id: int) -> Task:
-    """Fetch a task by id and board, or raise ``NotFoundError``."""
+    """Fetch a task by id and board, or raise NotFoundError."""
     task = await session.get(Task, task_id)
     if task is None or task.board_id != board_id:
         raise NotFoundError("Task not found")

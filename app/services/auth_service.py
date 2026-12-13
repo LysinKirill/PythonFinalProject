@@ -28,8 +28,7 @@ async def register_user(session: AsyncSession, data: UserCreate) -> User:
 
 
 async def authenticate_user(session: AsyncSession, email: str, password: str) -> User | None:
-    """Return the user for valid credentials, otherwise ``None``."""
-    # A single None result hides which emails are actually registered.
+    """Return the user for valid credentials, otherwise None."""
     user = await session.scalar(select(User).where(User.email == email))
     if user is None or not verify_password(password, user.hashed_password):
         return None
