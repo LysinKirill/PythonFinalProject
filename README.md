@@ -1,121 +1,152 @@
 # Kanban API
 
-Team task management (kanban) REST API built as the final project for the
-«Язык Python для разработчиков» course.
+REST API для управления задачами команды (kanban-доска) — итоговый проект
+по дисциплине «Язык Python для разработчиков».
 
-The service lets a team organize work on shared boards: users register and
-log in, create boards, invite teammates, manage tasks with priorities and
-deadlines, move tasks through the kanban workflow (todo → in progress → done)
-and discuss them in comments.
+Пользователи регистрируются и входят в систему, создают доски, приглашают
+коллег, ведут задачи с приоритетами и дедлайнами, двигают их по канбану
+(todo → in progress → done) и обсуждают в комментариях.
 
-## Technology
+## Технологии
 
-| Component    | Choice                                            |
+| Компонент    | Решение                                           |
 |--------------|---------------------------------------------------|
-| Language     | Python 3.12, fully asynchronous API               |
-| Framework    | FastAPI + Uvicorn (ASGI)                          |
-| Validation   | Pydantic v2                                       |
+| Язык         | Python 3.12, полностью асинхронный API            |
+| Фреймворк    | FastAPI + Uvicorn (ASGI)                          |
+| Валидация    | Pydantic v2                                       |
 | ORM          | SQLAlchemy 2.0 (async)                            |
-| Database     | PostgreSQL (SQLite for local runs and tests)      |
-| Migrations   | Alembic                                           |
-| Auth         | JWT bearer tokens, bcrypt password hashing        |
-| Tests        | PyTest + pytest-cov (99% coverage), E2E scenario  |
-| Deployment   | Docker + Docker Compose                           |
+| База данных  | PostgreSQL (SQLite для локального запуска и тестов) |
+| Миграции     | Alembic                                           |
+| Авторизация  | JWT bearer-токены, пароли — bcrypt                |
+| Тесты        | PyTest + pytest-cov (покрытие 99%), E2E-сценарий  |
+| Развёртывание| Docker + Docker Compose                           |
 
-## Quick start (Docker Compose)
+## Быстрый старт (Docker Compose)
 
-The database is created and migrated automatically on the first launch:
+База данных создаётся и наполняется схемой автоматически при первом запуске —
+перед стартом приложения применяются миграции Alembic:
 
 ```bash
 docker compose up --build
 ```
 
-After startup:
+После запуска:
 
 - API: http://localhost:8000
-- Interactive docs (Swagger UI): http://localhost:8000/docs
+- Интерактивная документация (Swagger UI): http://localhost:8000/docs
 
-## Running locally without Docker
+## Проверка работы через Swagger UI
+
+1. Откройте http://localhost:8000/docs
+2. Нажмите кнопку **Authorize** справа сверху и введите данные
+   зарегистрированного пользователя (см. сценарий ниже) — Swagger сам
+   обратится к `/auth/login` и сохранит токен.
+3. Дальше любой запрос вызывается кликом: `Try it out` → параметры → `Execute`.
+
+Минимальный сценарий в терминале (то же самое можно сделать через Swagger):
+
+```bash
+# Регистрация
+curl -X POST http://localhost:8000/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{"email":"alice@example.com","full_name":"Alice","password":"Str0ngPass!"}'
+
+# Вход (OAuth2-форма), токен — в поле access_token
+curl -X POST http://localhost:8000/auth/login \
+  -d "username=alice@example.com&password=Str0ngPass!"
+
+# Создание доски (токен в заголовке Authorization)
+curl -X POST http://localhost:8000/boards \
+  -H "Authorization: Bearer <access_token>" \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Release 1.0"}'
+```
+
+## Локальный запуск без Docker
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements-dev.txt
 
-# SQLite is used by default for local runs, no extra setup needed:
+# По умолчанию используется SQLite, дополнительная настройка не нужна:
 export DATABASE_URL="sqlite+aiosqlite:///./kanban.db"
 
-alembic upgrade head          # create the database schema
+alembic upgrade head          # создать схему базы данных
 uvicorn app.main:app --reload
 ```
 
-Environment variables (see `env.example`): `DATABASE_URL`, `JWT_SECRET`,
-`JWT_EXPIRE_MINUTES`. `JWT_SECRET` is required for real usage; if it is not
-set, the service logs an error and falls back to a random one-time secret,
-so demo runs work out of the box (tokens then do not survive a restart).
+## Переменные окружения
 
-## Running the tests
+Полный список с комментариями — в `env.example`: `DATABASE_URL`,
+`POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `JWT_SECRET`,
+`JWT_EXPIRE_MINUTES`.
+
+`JWT_SECRET` для реального использования обязателен. Если он не задан,
+сервис пишет в лог ошибку и использует случайный одноразовый секрет, чтобы
+демо-запуск работал из коробки (токены при этом не переживают рестарт).
+
+## Запуск тестов
 
 ```bash
 pip install -r requirements-dev.txt
 pytest --cov=app --cov-report=term
 ```
 
-The test suite covers all endpoints (validation, business rules, edge cases)
-plus an end-to-end scenario in `examples/test_e2e_full_workflow.py` that walks
-a full user journey: registration → login → board → members → tasks →
-status transitions → comments → statistics.
+Тесты покрывают все эндпоинты (валидация, бизнес-правила, граничные случаи).
+Сквозной сценарий — в `examples/test_e2e_full_workflow.py`: регистрация →
+вход → доска → участники → задачи → смены статусов → комментарии →
+статистика.
 
-## API overview
+## Обзор API
 
-All endpoints require authentication except registration and login.
-Authorization is bearer-token based (`Authorization: Bearer <token>`).
+Все эндпоинты, кроме регистрации и входа, требуют bearer-токен
+(`Authorization: Bearer <token>`).
 
-| Method & path                                | Description                                    |
+| Метод и путь                                 | Описание                                       |
 |----------------------------------------------|------------------------------------------------|
-| `POST /auth/register`                        | Register a new user                            |
-| `POST /auth/login`                           | Exchange credentials for a JWT token           |
-| `GET /users/me`                              | Current user profile                           |
-| `POST /boards`                               | Create a board (creator becomes its admin)     |
-| `GET /boards`                                | List boards the user participates in           |
-| `GET /boards/{id}`                           | Board details with members                     |
-| `PUT /boards/{id}`                           | Update board (admin only)                      |
-| `DELETE /boards/{id}`                        | Delete board with its tasks (admin only)       |
-| `POST /boards/{id}/members`                  | Add a member (admin only)                      |
-| `DELETE /boards/{id}/members/{user_id}`      | Remove a member (admin only)                   |
-| `GET /boards/{id}/stats`                     | Task counters by status and overdue            |
-| `POST /boards/{id}/tasks`                    | Create a task (board members only)             |
-| `GET /boards/{id}/tasks`                     | List tasks with filters, ordering, pagination  |
-| `GET /boards/{id}/tasks/{task_id}`           | Task details                                   |
-| `PUT /boards/{id}/tasks/{task_id}`           | Update task attributes                         |
-| `PATCH /boards/{id}/tasks/{task_id}/status`  | Move task along the kanban workflow            |
-| `DELETE /boards/{id}/tasks/{task_id}`        | Delete task with its comments                  |
-| `POST /boards/{id}/tasks/{task_id}/comments` | Add a comment                                  |
-| `GET /boards/{id}/tasks/{task_id}/comments`  | List comments                                  |
-| `DELETE .../comments/{comment_id}`           | Delete a comment (author or board admin)       |
+| `POST /auth/register`                        | Регистрация пользователя                       |
+| `POST /auth/login`                           | Вход, выдача JWT-токена                        |
+| `GET /users/me`                              | Профиль текущего пользователя                  |
+| `POST /boards`                               | Создать доску (создатель становится админом)   |
+| `GET /boards`                                | Доски, в которых участвует пользователь        |
+| `GET /boards/{id}`                           | Доска со списком участников                    |
+| `PUT /boards/{id}`                           | Изменить доску (только админ)                  |
+| `DELETE /boards/{id}`                        | Удалить доску с задачами (только админ)        |
+| `POST /boards/{id}/members`                  | Добавить участника (только админ)              |
+| `DELETE /boards/{id}/members/{user_id}`      | Удалить участника (только админ)               |
+| `GET /boards/{id}/stats`                     | Счётчики задач по статусам и просроченные      |
+| `POST /boards/{id}/tasks`                    | Создать задачу (участники доски)               |
+| `GET /boards/{id}/tasks`                     | Список задач: фильтры, сортировка, пагинация   |
+| `GET /boards/{id}/tasks/{task_id}`           | Задача по id                                   |
+| `PUT /boards/{id}/tasks/{task_id}`           | Изменить атрибуты задачи                       |
+| `PATCH /boards/{id}/tasks/{task_id}/status`  | Перевести задачу по канбан-сценарию            |
+| `DELETE /boards/{id}/tasks/{task_id}`        | Удалить задачу с комментариями                 |
+| `POST /boards/{id}/tasks/{task_id}/comments` | Добавить комментарий                           |
+| `GET /boards/{id}/tasks/{task_id}/comments`  | Список комментариев                            |
+| `DELETE .../comments/{comment_id}`           | Удалить комментарий (автор или админ доски)    |
 
-Key business rules:
+Основные бизнес-правила:
 
-- Only board members can see a board and work with its tasks; unknown board
-  ids return `404`, foreign boards return `403`.
-- A task assignee must be a member of the board.
-- Status transitions are validated: a task must go through *in progress*
-  before it can be marked *done*, and a done task is reopened via
-  *in progress* (illegal transitions return `400`).
-- Comments can be deleted only by their author or a board admin.
+- Доску и её задачи видят только участники; несуществующая доска — `404`,
+  чужая — `403`.
+- Исполнитель задачи должен быть участником доски.
+- Переходы статусов валидируются: задача проходит через *in progress* перед
+  *done*, переоткрытие — через *in progress*; недопустимый переход — `400`.
+- Комментарий может удалить только его автор или админ доски.
 
-## Project structure
+## Структура проекта
 
 ```
 app/
-  api/        # FastAPI routers and shared dependencies (auth session, current user)
-  core/       # configuration (pydantic-settings), password hashing, JWT
-  db/         # declarative base, async engine and session factory
-  models/     # SQLAlchemy ORM models
-  schemas/    # Pydantic request/response schemas
-  services/   # business logic, decoupled from the HTTP layer
-  main.py     # application factory
-alembic/      # database migrations
-tests/        # endpoint tests (PyTest)
-examples/     # end-to-end workflow test
+  api/        # роутеры FastAPI и общие зависимости (сессия БД, текущий пользователь)
+  core/       # конфигурация (pydantic-settings), хэширование паролей, JWT
+  db/         # декларативная база, async engine и фабрика сессий
+  models/     # ORM-модели SQLAlchemy
+  schemas/    # Pydantic-схемы запросов и ответов
+  services/   # бизнес-логика, отвязанная от HTTP-слоя
+  main.py     # фабрика приложения
+alembic/      # миграции базы данных
+tests/        # тесты эндпоинтов (PyTest)
+examples/     # E2E-тест сквозного сценария
 ```
