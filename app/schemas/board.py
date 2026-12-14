@@ -58,7 +58,8 @@ class BoardMemberRead(BaseModel):
 
     user_id: int
     role: MemberRole
-    full_name: str
+    first_name: str
+    last_name: str
     joined_at: datetime
 
 

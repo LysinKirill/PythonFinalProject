@@ -18,7 +18,8 @@ async def register_user(session: AsyncSession, data: UserCreate) -> User:
 
     user = User(
         email=data.email,
-        full_name=data.full_name,
+        first_name=data.first_name,
+        last_name=data.last_name,
         hashed_password=hash_password(data.password),
     )
     session.add(user)

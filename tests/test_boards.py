@@ -214,7 +214,7 @@ class TestBoardStats:
     def test_stats_counts_and_overdue(self, client: TestClient):
         headers = auth_headers(client)
         board = create_board(client, headers)
-        t1 = create_task(client, headers, board["id"], title="T1", due_date="2020-01-01")
+        create_task(client, headers, board["id"], title="T1", due_date="2020-01-01")
         create_task(client, headers, board["id"], title="T2")
         t3 = create_task(client, headers, board["id"], title="T3", due_date="2020-02-01")
         client.patch(

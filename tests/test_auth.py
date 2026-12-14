@@ -7,7 +7,8 @@ class TestRegister:
         data = register_user(client, email="alice@example.com")
 
         assert data["email"] == "alice@example.com"
-        assert data["full_name"] == "Alice Example"
+        assert data["first_name"] == "Alice"
+        assert data["last_name"] == "Example"
         assert data["id"] > 0
         # The password (and its hash) must never leak into responses.
         assert "password" not in data
@@ -20,7 +21,8 @@ class TestRegister:
             "/auth/register",
             json={
                 "email": "alice@example.com",
-                "full_name": "Alice Again",
+                "first_name": "Alice",
+                "last_name": "Again",
                 "password": "Str0ngPass!",
             },
         )
@@ -31,7 +33,12 @@ class TestRegister:
     def test_register_invalid_email_rejected(self, client: TestClient):
         response = client.post(
             "/auth/register",
-            json={"email": "not-an-email", "full_name": "Bob", "password": "Str0ngPass!"},
+            json={
+                "email": "not-an-email",
+                "first_name": "Bob",
+                "last_name": "Brown",
+                "password": "Str0ngPass!",
+            },
         )
 
         assert response.status_code == 422
@@ -39,15 +46,25 @@ class TestRegister:
     def test_register_short_password_rejected(self, client: TestClient):
         response = client.post(
             "/auth/register",
-            json={"email": "bob@example.com", "full_name": "Bob", "password": "short"},
+            json={
+                "email": "bob@example.com",
+                "first_name": "Bob",
+                "last_name": "Brown",
+                "password": "short",
+            },
         )
 
         assert response.status_code == 422
 
-    def test_register_empty_full_name_rejected(self, client: TestClient):
+    def test_register_empty_first_name_rejected(self, client: TestClient):
         response = client.post(
             "/auth/register",
-            json={"email": "bob@example.com", "full_name": "", "password": "Str0ngPass!"},
+            json={
+                "email": "bob@example.com",
+                "first_name": "",
+                "last_name": "Brown",
+                "password": "Str0ngPass!",
+            },
         )
 
         assert response.status_code == 422

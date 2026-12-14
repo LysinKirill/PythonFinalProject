@@ -7,7 +7,8 @@ class UserCreate(BaseModel):
     """Payload for user registration."""
 
     email: EmailStr
-    full_name: str = Field(min_length=1, max_length=120)
+    first_name: str = Field(min_length=1, max_length=80)
+    last_name: str = Field(min_length=1, max_length=80)
     # Store only the hash; 8 characters is the minimum acceptable length.
     password: str = Field(min_length=8, max_length=128)
 
@@ -26,7 +27,8 @@ class UserBrief(BaseModel):
 
     id: int
     email: EmailStr
-    full_name: str
+    first_name: str
+    last_name: str
 
 
 class UserRead(BaseModel):
@@ -36,7 +38,8 @@ class UserRead(BaseModel):
 
     id: int
     email: EmailStr
-    full_name: str
+    first_name: str
+    last_name: str
     created_at: datetime
 
 

@@ -88,7 +88,11 @@ async def get_board_for_user(
     )
     members = [
         BoardMemberRead(
-            user_id=row_user.id, role=role, full_name=row_user.full_name, joined_at=joined
+            user_id=row_user.id,
+            role=role,
+            first_name=row_user.first_name,
+            last_name=row_user.last_name,
+            joined_at=joined,
         )
         for row_user, role, joined in result.all()
     ]
@@ -137,7 +141,8 @@ async def add_member(
     return BoardMemberRead(
         user_id=target.id,
         role=data.role,
-        full_name=target.full_name,
+        first_name=target.first_name,
+        last_name=target.last_name,
         joined_at=membership.joined_at,
     )
 

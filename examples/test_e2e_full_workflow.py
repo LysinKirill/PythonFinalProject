@@ -4,7 +4,7 @@ from tests.conftest import login, register_user
 
 def test_full_kanban_workflow(client: TestClient):
     # 1. Alice registers and logs in.
-    alice_profile = register_user(client, email="alice@example.com")
+    register_user(client, email="alice@example.com")
     alice = {"Authorization": f"Bearer {login(client, email='alice@example.com')}"}
     assert client.get("/users/me", headers=alice).json()["email"] == "alice@example.com"
 

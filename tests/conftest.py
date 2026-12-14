@@ -42,7 +42,8 @@ def register_user(client: TestClient, email: str = "alice@example.com", **kwargs
     """Register a user via the API and return the response payload."""
     payload = {
         "email": email,
-        "full_name": kwargs.get("full_name", "Alice Example"),
+        "first_name": kwargs.get("first_name", "Alice"),
+        "last_name": kwargs.get("last_name", "Example"),
         "password": kwargs.get("password", "Str0ngPass!"),
     }
     response = client.post("/auth/register", json=payload)

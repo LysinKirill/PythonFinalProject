@@ -13,13 +13,13 @@ class TestUserSearch:
 
         assert [u["email"] for u in results] == ["bob.smith@corp.com"]
 
-    def test_search_by_full_name(self, client: TestClient):
+    def test_search_by_last_name(self, client: TestClient):
         headers = auth_headers(client)
-        register_user(client, email="bob@example.com", full_name="Bob Marley")
+        register_user(client, email="bob@example.com", first_name="Bob", last_name="Marley")
 
         results = client.get("/users/search", headers=headers, params={"q": "marley"}).json()
 
-        assert [u["full_name"] for u in results] == ["Bob Marley"]
+        assert [u["last_name"] for u in results] == ["Marley"]
 
     def test_search_case_insensitive(self, client: TestClient):
         headers = auth_headers(client, email="alice@example.com")
@@ -51,7 +51,7 @@ class TestUserSearch:
 
         results = client.get("/users/search", headers=headers, params={"q": "alice"}).json()
 
-        assert set(results[0]) == {"id", "email", "full_name"}
+        assert set(results[0]) == {"id", "email", "first_name", "last_name"}
 
     def test_search_requires_authentication(self, client: TestClient):
         response = client.get("/users/search", params={"q": "alice"})
