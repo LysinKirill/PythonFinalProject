@@ -19,8 +19,6 @@ services:
     build: .
     environment:
       DATABASE_URL: "postgresql+asyncpg://${POSTGRES_USER:-kanban}:${POSTGRES_PASSWORD:-kanban}@db:5432/${POSTGRES_DB:-kanban}"
-      # If unset, the app logs an error and uses a random one-time
-      # secret; tokens then do not survive a restart.
       JWT_SECRET: ${JWT_SECRET:-}
     ports:
       - "8000:8000"

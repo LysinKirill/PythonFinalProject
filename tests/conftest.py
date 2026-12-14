@@ -1,6 +1,3 @@
-#
-# Every test gets a fresh database, so tests are fully isolated from each other.
-
 from collections.abc import AsyncGenerator
 
 import pytest
