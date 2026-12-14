@@ -34,3 +34,18 @@ async def authenticate_user(session: AsyncSession, email: str, password: str) ->
     if user is None or not verify_password(password, user.hashed_password):
         return None
     return user
+
+
+class WrongPasswordError(Exception):
+    """Raised when the current password does not match on a password change."""
+
+
+async def change_password(
+    session: AsyncSession, user: User, current_password: str, new_password: str
+) -> None:
+    """Replace the user's password after checking the current one."""
+    if not verify_password(current_password, user.hashed_password):
+        raise WrongPasswordError
+
+    user.hashed_password = hash_password(new_password)
+    await session.commit()

@@ -17,6 +17,9 @@ class Settings(BaseSettings):
     jwt_secret: str = ""
     jwt_algorithm: str = "HS256"
     jwt_expire_minutes: int = 60
+    # Access tokens are short-lived; refresh tokens let clients get a new pair
+    # without asking the user to log in again.
+    refresh_token_expire_days: int = 7
 
     # Default pagination limits for list endpoints.
     default_page_size: int = 20

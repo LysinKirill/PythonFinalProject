@@ -20,6 +20,20 @@ class LoginRequest(BaseModel):
     password: str
 
 
+class PasswordChange(BaseModel):
+    """Payload for changing the current user's password."""
+
+    current_password: str = Field(min_length=1, max_length=128)
+    # Same policy as registration: only the hash is stored.
+    new_password: str = Field(min_length=8, max_length=128)
+
+
+class RefreshRequest(BaseModel):
+    """Payload for the token refresh endpoint."""
+
+    refresh_token: str
+
+
 class UserBrief(BaseModel):
     """Short user card for search results (adding members, assignees)."""
 
@@ -44,7 +58,8 @@ class UserRead(BaseModel):
 
 
 class Token(BaseModel):
-    """JWT access token response."""
+    """JWT token pair response."""
 
     access_token: str
+    refresh_token: str
     token_type: str = "bearer"
