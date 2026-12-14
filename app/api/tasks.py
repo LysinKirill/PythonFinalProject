@@ -8,7 +8,7 @@ from app.api.deps import get_current_user, get_session
 from app.models.enums import TaskPriority, TaskStatus
 from app.models.user import User
 from app.schemas.task import TaskCreate, TaskRead, TaskStatusUpdate, TaskUpdate
-from app.services import task_service
+from app.services import recommendation_service, task_service
 from app.services.exceptions import (
     InvalidOperationError,
     NotFoundError,
@@ -82,6 +82,21 @@ async def list_tasks(
             limit=limit,
             offset=offset,
         )
+    except (NotFoundError, PermissionDeniedError) as error:
+        raise _to_http(error) from None
+    return [TaskRead.model_validate(task) for task in tasks]
+
+
+@router.get("/recommended", response_model=list[TaskRead])
+async def list_recommended_tasks(
+    board_id: int,
+    limit: Annotated[int, Query(ge=1, le=20)] = 5,
+    current_user: User = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
+) -> list[TaskRead]:
+    """Recommend open tasks to the current user based on their solved tasks."""
+    try:
+        tasks = await recommendation_service.recommend_tasks(session, current_user, board_id, limit)
     except (NotFoundError, PermissionDeniedError) as error:
         raise _to_http(error) from None
     return [TaskRead.model_validate(task) for task in tasks]

@@ -1,18 +1,6 @@
 import pytest
 from fastapi.testclient import TestClient
-from tests.conftest import auth_headers, login_headers, register_user
-
-
-@pytest.fixture
-def board_setup(client: TestClient):
-    """Owner Alice plus plain member Bob on a shared board."""
-    alice = auth_headers(client, email="alice@example.com")
-    board = client.post("/boards", headers=alice, json={"title": "Team Board"}).json()
-    bob_id = register_user(client, email="bob@example.com")["id"]
-    client.post(f"/boards/{board['id']}/members", headers=alice, json={"user_id": bob_id})
-    bob = login_headers(client, email="bob@example.com")
-    outsider = auth_headers(client, email="eve@example.com")
-    return alice, bob, outsider, board
+from tests.conftest import auth_headers, register_user
 
 
 def create_task(client: TestClient, headers: dict, board_id: int, **kwargs) -> dict:
