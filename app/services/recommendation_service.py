@@ -11,9 +11,17 @@ from app.models.task import Task
 from app.models.user import User
 from app.services.task_service import require_board_member
 
+# Words too common to say anything about task similarity; both languages of the
+# product are covered. The tokenizer drops words shorter than 3 characters, so
+# short entries like "и" or "на" are listed only for completeness.
 _STOPWORDS = frozenset(
-    "the a an and or of to for in on with without at by from into after before "
-    "not no this that these those it its is are was were be been being do does done".split()
+    (
+        "the a an and or of to for in on with without at by from into after before "
+        "not no this that these those it its is are was were be been being do does done "
+        "для или и не нет на в во с со по под над от до за при о об из без "
+        "это этот эта эти тот та те как что чтобы "
+        "был была было были быть есть будет готово готова сделано сделана сделаны"
+    ).split()
 )
 
 _WORD_PATTERN = re.compile(r"[a-zа-яё0-9]{3,}")

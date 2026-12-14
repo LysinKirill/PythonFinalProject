@@ -31,6 +31,26 @@ class TestRecommendations:
         # Only tasks sharing the topic of the solved ones are recommended.
         assert [t["title"] for t in response.json()] == ["Add database migration tooling"]
 
+    def test_recommendations_work_for_russian_titles(self, client: TestClient, board_setup):
+        alice, _, _, board = board_setup
+        solved = create_task(
+            client,
+            alice,
+            board["id"],
+            title="Починить базу данных",
+            assignee_id=board["owner_id"],
+        )
+        solve_task(client, alice, board["id"], solved["id"])
+        create_task(client, alice, board["id"], title="Настроить резервное копирование базы данных")
+        create_task(client, alice, board["id"], title="Обновить логотип сайта")
+
+        response = client.get(f"/boards/{board['id']}/tasks/recommended", headers=alice)
+
+        assert response.status_code == 200
+        assert [t["title"] for t in response.json()] == [
+            "Настроить резервное копирование базы данных"
+        ]
+
     def test_recommendations_ignore_solved_tasks(self, client: TestClient, board_setup):
         alice, _, _, board = board_setup
         solved = create_task(
