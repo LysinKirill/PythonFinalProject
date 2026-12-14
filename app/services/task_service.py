@@ -10,16 +10,12 @@ from app.models.user import User
 from app.schemas.task import TaskCreate, TaskStatusUpdate, TaskUpdate
 from app.services.exceptions import InvalidOperationError, NotFoundError, PermissionDeniedError
 
-# Legal kanban transitions: a task must pass through "in progress"
-# on its way to "done", and a done task is reopened via "in progress".
 ALLOWED_TRANSITIONS: dict[TaskStatus, set[TaskStatus]] = {
     TaskStatus.TODO: {TaskStatus.IN_PROGRESS},
     TaskStatus.IN_PROGRESS: {TaskStatus.TODO, TaskStatus.DONE},
     TaskStatus.DONE: {TaskStatus.IN_PROGRESS},
 }
 
-# Priority sort must follow the enum declaration order, not the raw
-# string value, so an explicit CASE expression is used.
 _PRIORITY_ORDER = case(
     (Task.priority == TaskPriority.LOW, 0),
     (Task.priority == TaskPriority.MEDIUM, 1),
@@ -69,7 +65,6 @@ def _apply_ordering(query: Select, ordering: str) -> Select:
     if descending:
         query = query.order_by(column.desc())
     elif field == "due_date":
-        # Overdue planning is easier when tasks without a due date come last.
         query = query.order_by(column.asc().nulls_last())
     else:
         query = query.order_by(column.asc())

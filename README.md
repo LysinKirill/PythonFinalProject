@@ -50,7 +50,9 @@ uvicorn app.main:app --reload
 ```
 
 Environment variables (see `env.example`): `DATABASE_URL`, `JWT_SECRET`,
-`JWT_EXPIRE_MINUTES`.
+`JWT_EXPIRE_MINUTES`. `JWT_SECRET` is required for real usage; if it is not
+set, the service logs an error and falls back to a random one-time secret,
+so demo runs work out of the box (tokens then do not survive a restart).
 
 ## Running the tests
 

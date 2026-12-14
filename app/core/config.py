@@ -1,6 +1,10 @@
+import logging
+import secrets
 from functools import lru_cache
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+logger = logging.getLogger(__name__)
 
 
 class Settings(BaseSettings):
@@ -9,8 +13,8 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
     database_url: str = "postgresql+asyncpg://kanban:kanban@localhost:5432/kanban"
 
-    # JWT settings
-    jwt_secret: str = "change-me-in-production"
+    # The secret must be provided via the JWT_SECRET variable; see get_settings().
+    jwt_secret: str = ""
     jwt_algorithm: str = "HS256"
     jwt_expire_minutes: int = 60
 
@@ -22,4 +26,16 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     """Return a cached settings instance so env vars are parsed only once."""
-    return Settings()
+    settings = Settings()
+    if not settings.jwt_secret:
+        # A hardcoded fallback secret would be a security hole, so a random
+        # one-time value is generated instead. Tokens simply stop working
+        # after a restart, which is acceptable only for demo runs.
+        logger.error(
+            "JWT_SECRET environment variable is not set. "
+            "Using a random one-time secret for demo purposes; "
+            "issued tokens will not survive a restart. "
+            "Set JWT_SECRET for real usage."
+        )
+        settings.jwt_secret = secrets.token_hex(32)
+    return settings
