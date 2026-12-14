@@ -11,7 +11,6 @@ from app.models.task import Task
 from app.models.user import User
 from app.services.task_service import require_board_member
 
-# Words too common to say anything about task similarity.
 _STOPWORDS = frozenset(
     "the a an and or of to for in on with without at by from into after before "
     "not no this that these those it its is are was were be been being do does done".split()
@@ -82,7 +81,6 @@ async def recommend_tasks(
             select(Task).where(
                 Task.board_id == board_id,
                 Task.status.in_((TaskStatus.TODO, TaskStatus.IN_PROGRESS)),
-                # Tasks without an assignee must survive: NULL != user.id is NULL in SQL.
                 (Task.assignee_id != user.id) | (Task.assignee_id.is_(None)),
             )
         )

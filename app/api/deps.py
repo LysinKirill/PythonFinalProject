@@ -9,8 +9,6 @@ from app.core.security import ACCESS_TOKEN_TYPE, decode_token
 from app.db.session import async_session_factory
 from app.models.user import User
 
-# Plain bearer scheme: in Swagger the Authorize dialog asks for a single
-# token value instead of the full OAuth2 credentials form.
 bearer_scheme = HTTPBearer(auto_error=False)
 
 
