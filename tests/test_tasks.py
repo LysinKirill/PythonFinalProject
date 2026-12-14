@@ -142,6 +142,41 @@ class TestListAndFilterTasks:
 
         assert [t["title"] for t in assigned] == ["Mine"]
 
+    def test_list_tasks_filter_by_reporter(self, client: TestClient, board_setup):
+        alice, bob, _, board = board_setup
+        create_task(client, alice, board["id"], title="By alice")
+        create_task(client, bob, board["id"], title="By bob")
+
+        by_alice = client.get(
+            f"/boards/{board['id']}/tasks?reporter_id={board['owner_id']}", headers=alice
+        ).json()
+
+        assert [t["title"] for t in by_alice] == ["By alice"]
+
+    def test_list_tasks_filter_by_due_date_range(self, client: TestClient, board_setup):
+        alice, _, _, board = board_setup
+        create_task(client, alice, board["id"], title="Early", due_date="2030-01-10")
+        create_task(client, alice, board["id"], title="Middle", due_date="2030-02-15")
+        create_task(client, alice, board["id"], title="Late", due_date="2030-03-20")
+
+        window = client.get(
+            f"/boards/{board['id']}/tasks?due_after=2030-02-01&due_before=2030-03-01",
+            headers=alice,
+        ).json()
+
+        assert [t["title"] for t in window] == ["Middle"]
+
+    def test_list_tasks_filter_by_due_date_excludes_nulls(self, client: TestClient, board_setup):
+        alice, _, _, board = board_setup
+        create_task(client, alice, board["id"], title="Dated", due_date="2030-05-01")
+        create_task(client, alice, board["id"], title="Undated")
+
+        dated = client.get(
+            f"/boards/{board['id']}/tasks?due_before=2030-12-31", headers=alice
+        ).json()
+
+        assert [t["title"] for t in dated] == ["Dated"]
+
     def test_list_tasks_ordering_by_priority(self, client: TestClient, board_setup):
         alice, _, _, board = board_setup
         create_task(client, alice, board["id"], title="Mid", priority="medium")

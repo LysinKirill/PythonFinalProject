@@ -1,3 +1,4 @@
+from datetime import date
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -52,6 +53,13 @@ async def list_tasks(
     status_filter: Annotated[TaskStatus | None, Query(alias="status")] = None,
     priority: TaskPriority | None = None,
     assignee_id: int | None = None,
+    reporter_id: int | None = None,
+    due_before: Annotated[
+        date | None, Query(description="Only tasks due no later than this date")
+    ] = None,
+    due_after: Annotated[
+        date | None, Query(description="Only tasks due no earlier than this date")
+    ] = None,
     ordering: OrderingField = "created_at",
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
     offset: Annotated[int, Query(ge=0)] = 0,
@@ -67,6 +75,9 @@ async def list_tasks(
             status=status_filter,
             priority=priority,
             assignee_id=assignee_id,
+            reporter_id=reporter_id,
+            due_before=due_before,
+            due_after=due_after,
             ordering=ordering,
             limit=limit,
             offset=offset,

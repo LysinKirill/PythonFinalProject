@@ -1,4 +1,5 @@
 from collections.abc import Sequence
+from datetime import date
 
 from sqlalchemy import Select, case, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -40,6 +41,9 @@ def _apply_filters(
     status: TaskStatus | None,
     priority: TaskPriority | None,
     assignee_id: int | None,
+    reporter_id: int | None,
+    due_before: date | None,
+    due_after: date | None,
 ) -> Select:
     """Append optional list filters to the query."""
     if status is not None:
@@ -48,6 +52,12 @@ def _apply_filters(
         query = query.where(Task.priority == priority)
     if assignee_id is not None:
         query = query.where(Task.assignee_id == assignee_id)
+    if reporter_id is not None:
+        query = query.where(Task.reporter_id == reporter_id)
+    if due_before is not None:
+        query = query.where(Task.due_date <= due_before)
+    if due_after is not None:
+        query = query.where(Task.due_date >= due_after)
     return query
 
 
@@ -118,6 +128,9 @@ async def list_tasks(
     status: TaskStatus | None = None,
     priority: TaskPriority | None = None,
     assignee_id: int | None = None,
+    reporter_id: int | None = None,
+    due_before: date | None = None,
+    due_after: date | None = None,
     ordering: str = "created_at",
     limit: int = 20,
     offset: int = 0,
@@ -126,7 +139,7 @@ async def list_tasks(
     await require_board_member(session, board_id, user.id)
 
     query = select(Task).where(Task.board_id == board_id)
-    query = _apply_filters(query, status, priority, assignee_id)
+    query = _apply_filters(query, status, priority, assignee_id, reporter_id, due_before, due_after)
     query = _apply_ordering(query, ordering)
     query = query.limit(limit).offset(offset)
 
