@@ -1,10 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException, status
-from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_session
 from app.core.security import create_access_token
-from app.schemas.auth import Token, UserCreate, UserRead
+from app.schemas.auth import LoginRequest, Token, UserCreate, UserRead
 from app.services import auth_service
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -28,11 +27,11 @@ async def register(
 
 @router.post("/login", response_model=Token)
 async def login(
-    form: OAuth2PasswordRequestForm = Depends(),
+    data: LoginRequest,
     session: AsyncSession = Depends(get_session),
 ) -> Token:
     """Exchange email and password for a JWT access token."""
-    user = await auth_service.authenticate_user(session, form.username, form.password)
+    user = await auth_service.authenticate_user(session, data.email, data.password)
     if user is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

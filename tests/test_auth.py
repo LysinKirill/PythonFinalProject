@@ -58,7 +58,7 @@ class TestLogin:
         register_user(client)
 
         response = client.post(
-            "/auth/login", data={"username": "alice@example.com", "password": "Str0ngPass!"}
+            "/auth/login", json={"email": "alice@example.com", "password": "Str0ngPass!"}
         )
 
         assert response.status_code == 200
@@ -70,14 +70,14 @@ class TestLogin:
         register_user(client)
 
         response = client.post(
-            "/auth/login", data={"username": "alice@example.com", "password": "WrongPass!"}
+            "/auth/login", json={"email": "alice@example.com", "password": "WrongPass!"}
         )
 
         assert response.status_code == 401
 
     def test_login_unknown_email_unauthorized(self, client: TestClient):
         response = client.post(
-            "/auth/login", data={"username": "ghost@example.com", "password": "Str0ngPass!"}
+            "/auth/login", json={"email": "ghost@example.com", "password": "Str0ngPass!"}
         )
 
         assert response.status_code == 401
@@ -87,10 +87,10 @@ class TestLogin:
         register_user(client)
 
         unknown = client.post(
-            "/auth/login", data={"username": "ghost@example.com", "password": "Str0ngPass!"}
+            "/auth/login", json={"email": "ghost@example.com", "password": "Str0ngPass!"}
         )
         wrong = client.post(
-            "/auth/login", data={"username": "alice@example.com", "password": "WrongPass!"}
+            "/auth/login", json={"email": "alice@example.com", "password": "WrongPass!"}
         )
 
         assert unknown.json()["detail"] == wrong.json()["detail"]

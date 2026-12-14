@@ -38,10 +38,11 @@ docker compose up --build
 ## Проверка работы через Swagger UI
 
 1. Откройте http://localhost:8000/docs
-2. Нажмите кнопку **Authorize** справа сверху и введите данные
-   зарегистрированного пользователя (см. сценарий ниже) — Swagger сам
-   обратится к `/auth/login` и сохранит токен.
-3. Дальше любой запрос вызывается кликом: `Try it out` → параметры → `Execute`.
+2. Зарегистрируйте пользователя через `POST /auth/register`, затем получите
+   токен через `POST /auth/login` — он вернётся в поле `access_token`.
+3. Нажмите кнопку **Authorize** справа сверху и вставьте этот токен в
+   единственное поле (префикс `Bearer ` можно не писать).
+4. Дальше любой запрос вызывается кликом: `Try it out` → параметры → `Execute`.
 
 Минимальный сценарий в терминале (то же самое можно сделать через Swagger):
 
@@ -51,9 +52,10 @@ curl -X POST http://localhost:8000/auth/register \
   -H "Content-Type: application/json" \
   -d '{"email":"alice@example.com","full_name":"Alice","password":"Str0ngPass!"}'
 
-# Вход (OAuth2-форма), токен — в поле access_token
+# Вход, токен — в поле access_token ответа
 curl -X POST http://localhost:8000/auth/login \
-  -d "username=alice@example.com&password=Str0ngPass!"
+  -H "Content-Type: application/json" \
+  -d '{"email":"alice@example.com","password":"Str0ngPass!"}'
 
 # Создание доски (токен в заголовке Authorization)
 curl -X POST http://localhost:8000/boards \

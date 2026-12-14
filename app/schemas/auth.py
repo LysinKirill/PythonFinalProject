@@ -12,6 +12,13 @@ class UserCreate(BaseModel):
     password: str = Field(min_length=8, max_length=128)
 
 
+class LoginRequest(BaseModel):
+    """Payload for the login endpoint."""
+
+    email: EmailStr
+    password: str
+
+
 class UserRead(BaseModel):
     """User representation returned by the API (never includes the password)."""
 

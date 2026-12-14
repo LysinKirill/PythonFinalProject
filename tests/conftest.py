@@ -54,7 +54,7 @@ def login(
     client: TestClient, email: str = "alice@example.com", password: str = "Str0ngPass!"
 ) -> str:
     """Log a user in via the API and return the JWT access token."""
-    response = client.post("/auth/login", data={"username": email, "password": password})
+    response = client.post("/auth/login", json={"email": email, "password": password})
     assert response.status_code == 200, response.text
     return response.json()["access_token"]
 

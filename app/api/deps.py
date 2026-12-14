@@ -2,16 +2,16 @@ from collections.abc import AsyncGenerator
 
 import jwt
 from fastapi import Depends, HTTPException, status
-from fastapi.security import OAuth2PasswordBearer
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import decode_access_token
 from app.db.session import async_session_factory
 from app.models.user import User
 
-# The login endpoint consumes the standard OAuth2 password form so that
-# the interactive Swagger docs can use the built-in "Authorize" button.
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
+# Plain bearer scheme: in Swagger the Authorize dialog asks for a single
+# token value instead of the full OAuth2 credentials form.
+bearer_scheme = HTTPBearer(auto_error=False)
 
 
 async def get_session() -> AsyncGenerator[AsyncSession, None]:
@@ -29,12 +29,14 @@ def _credentials_error() -> HTTPException:
 
 
 async def get_current_user(
-    token: str = Depends(oauth2_scheme),
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     session: AsyncSession = Depends(get_session),
 ) -> User:
     """Resolve the authenticated user from the bearer token, or fail with 401."""
+    if credentials is None:
+        raise _credentials_error()
     try:
-        user_id = decode_access_token(token)
+        user_id = decode_access_token(credentials.credentials)
     except jwt.InvalidTokenError:
         raise _credentials_error() from None
 
