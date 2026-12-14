@@ -25,8 +25,7 @@ def create_access_token(user_id: int) -> str:
 
 
 def decode_access_token(token: str) -> int:
-    """Validate a JWT and return the user id.
-    """
+    """Validate a JWT and return the user id."""
     settings = get_settings()
     payload = jwt.decode(token, settings.jwt_secret, algorithms=[settings.jwt_algorithm])
     return int(payload["sub"])

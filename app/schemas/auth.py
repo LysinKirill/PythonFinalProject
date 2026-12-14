@@ -19,6 +19,16 @@ class LoginRequest(BaseModel):
     password: str
 
 
+class UserBrief(BaseModel):
+    """Short user card for search results (adding members, assignees)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    email: EmailStr
+    full_name: str
+
+
 class UserRead(BaseModel):
     """User representation returned by the API (never includes the password)."""
 
