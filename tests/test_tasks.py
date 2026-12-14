@@ -208,6 +208,15 @@ class TestListAndFilterTasks:
 
         assert response.status_code == 403
 
+    def test_list_tasks_descending_ordering(self, client: TestClient, board_setup):
+        alice, _, _, board = board_setup
+        create_task(client, alice, board["id"], title="Low", priority="low")
+        create_task(client, alice, board["id"], title="High", priority="high")
+
+        tasks = client.get(f"/boards/{board['id']}/tasks?ordering=-priority", headers=alice).json()
+
+        assert [t["title"] for t in tasks] == ["High", "Low"]
+
 
 class TestUpdateTask:
     def test_update_task_fields(self, client: TestClient, board_setup):
@@ -225,6 +234,26 @@ class TestUpdateTask:
         assert body["title"] == "New title"
         assert body["priority"] == "high"
         assert body["description"] == "Updated"
+
+    def test_update_task_reassignment_notifies_new_assignee(self, client: TestClient, board_setup):
+        alice, bob, _, board = board_setup
+        bob_id = next(
+            m["user_id"]
+            for m in client.get(f"/boards/{board['id']}", headers=alice).json()["members"]
+            if m["user_id"] != board["owner_id"]
+        )
+        task = create_task(client, alice, board["id"], title="Passing over")
+
+        response = client.put(
+            f"/boards/{board['id']}/tasks/{task['id']}",
+            headers=alice,
+            json={"assignee_id": bob_id},
+        )
+
+        assert response.status_code == 200
+        assert response.json()["assignee_id"] == bob_id
+        items = client.get("/notifications", headers=bob).json()
+        assert any("assigned you a task 'Passing over'" in i["text"] for i in items)
 
     def test_update_task_status_not_changed_via_put(self, client: TestClient, board_setup):
         """PUT must not be a loophole around the transition rules."""

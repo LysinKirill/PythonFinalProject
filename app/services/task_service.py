@@ -9,6 +9,7 @@ from app.models.enums import TaskPriority, TaskStatus
 from app.models.task import Task
 from app.models.user import User
 from app.schemas.task import TaskCreate, TaskStatusUpdate, TaskUpdate
+from app.services import notification_service
 from app.services.exceptions import InvalidOperationError, NotFoundError, PermissionDeniedError
 
 ALLOWED_TRANSITIONS: dict[TaskStatus, set[TaskStatus]] = {
@@ -99,6 +100,12 @@ async def create_task(session: AsyncSession, user: User, board_id: int, data: Ta
         status=TaskStatus.TODO,
     )
     session.add(task)
+    if data.assignee_id is not None and data.assignee_id != user.id:
+        notification_service.notify(
+            session,
+            [data.assignee_id],
+            f"{user.first_name} {user.last_name} assigned you a task '{data.title}'",
+        )
     await session.commit()
     await session.refresh(task)
     return task
@@ -166,6 +173,14 @@ async def update_task(
 
     for field, value in updates.items():
         setattr(task, field, value)
+
+    new_assignee = updates.get("assignee_id")
+    if new_assignee is not None and new_assignee != user.id:
+        notification_service.notify(
+            session,
+            [new_assignee],
+            f"{user.first_name} {user.last_name} assigned you a task '{task.title}'",
+        )
     await session.commit()
     await session.refresh(task)
     return task
@@ -185,6 +200,15 @@ async def update_task_status(
         )
 
     task.status = data.status
+
+    watchers = {task.assignee_id, task.reporter_id} - {None, user.id}
+    if watchers:
+        notification_service.notify(
+            session,
+            list(watchers),
+            f"Task '{task.title}' moved to {data.status.value}",
+            task.id,
+        )
     await session.commit()
     await session.refresh(task)
     return task

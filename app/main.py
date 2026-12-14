@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 
-from app.api import auth, boards, comments, tasks, users
+from app.api import auth, boards, comments, notifications, tasks, users
 
 
 def create_app() -> FastAPI:
@@ -8,7 +8,7 @@ def create_app() -> FastAPI:
     return FastAPI(
         title="Kanban API",
         description="Team task management (kanban) REST API: "
-        "boards, tasks, statuses, priorities and comments.",
+        "boards, tasks, statuses, priorities, comments and notifications.",
         version="1.0.0",
     )
 
@@ -20,6 +20,7 @@ def register_routers(application: FastAPI) -> FastAPI:
     application.include_router(boards.router)
     application.include_router(tasks.router)
     application.include_router(comments.router)
+    application.include_router(notifications.router)
     return application
 
 

@@ -5,6 +5,7 @@
 from app.models.board import Board, BoardMember
 from app.models.comment import Comment
 from app.models.enums import MemberRole, TaskPriority, TaskStatus
+from app.models.notification import Notification
 from app.models.task import Task
 from app.models.user import User
 
@@ -13,6 +14,7 @@ __all__ = [
     "BoardMember",
     "Comment",
     "MemberRole",
+    "Notification",
     "Task",
     "TaskPriority",
     "TaskStatus",

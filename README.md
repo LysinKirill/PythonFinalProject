@@ -39,7 +39,9 @@ docker compose up --build
 
 1. Откройте http://localhost:8000/docs
 2. Зарегистрируйте пользователя через `POST /auth/register`, затем получите
-   токен через `POST /auth/login` — он вернётся в поле `access_token`.
+   токены через `POST /auth/login` — access-токен вернётся в поле
+   `access_token` (refresh-токен — в `refresh_token`, им обновляют пару через
+   `POST /auth/refresh`).
 3. Нажмите кнопку **Authorize** справа сверху и вставьте этот токен в
    единственное поле (префикс `Bearer ` можно не писать).
 4. Дальше любой запрос вызывается кликом: `Try it out` → параметры → `Execute`.
@@ -50,9 +52,9 @@ docker compose up --build
 # Регистрация
 curl -X POST http://localhost:8000/auth/register \
   -H "Content-Type: application/json" \
-  -d '{"email":"alice@example.com","full_name":"Alice","password":"Str0ngPass!"}'
+  -d '{"email":"alice@example.com","first_name":"Alice","last_name":"Example","password":"Str0ngPass!"}'
 
-# Вход, токен — в поле access_token ответа
+# Вход, токены — в полях access_token и refresh_token ответа
 curl -X POST http://localhost:8000/auth/login \
   -H "Content-Type: application/json" \
   -d '{"email":"alice@example.com","password":"Str0ngPass!"}'
@@ -108,8 +110,10 @@ pytest --cov=app --cov-report=term
 | Метод и путь                                 | Описание                                       |
 |----------------------------------------------|------------------------------------------------|
 | `POST /auth/register`                        | Регистрация пользователя                       |
-| `POST /auth/login`                           | Вход, выдача JWT-токена                        |
+| `POST /auth/login`                           | Вход, выдача пары access/refresh-токенов       |
+| `POST /auth/refresh`                         | Обновление пары токенов по refresh-токену      |
 | `GET /users/me`                              | Профиль текущего пользователя                  |
+| `PUT /users/me/password`                     | Смена пароля (с проверкой текущего)            |
 | `GET /users/search?q=`                       | Поиск пользователей по email или имени         |
 | `POST /boards`                               | Создать доску (создатель становится админом)   |
 | `GET /boards`                                | Доски, в которых участвует пользователь        |
@@ -121,6 +125,7 @@ pytest --cov=app --cov-report=term
 | `GET /boards/{id}/stats`                     | Счётчики задач по статусам и просроченные      |
 | `POST /boards/{id}/tasks`                    | Создать задачу (участники доски)               |
 | `GET /boards/{id}/tasks`                     | Список задач: фильтры, сортировка, пагинация   |
+| `GET /boards/{id}/tasks/recommended`         | Рекомендации задач для текущего пользователя   |
 | `GET /boards/{id}/tasks/{task_id}`           | Задача по id                                   |
 | `PUT /boards/{id}/tasks/{task_id}`           | Изменить атрибуты задачи                       |
 | `PATCH /boards/{id}/tasks/{task_id}/status`  | Перевести задачу по канбан-сценарию            |
@@ -128,6 +133,8 @@ pytest --cov=app --cov-report=term
 | `POST /boards/{id}/tasks/{task_id}/comments` | Добавить комментарий                           |
 | `GET /boards/{id}/tasks/{task_id}/comments`  | Список комментариев                            |
 | `DELETE .../comments/{comment_id}`           | Удалить комментарий (автор или админ доски)    |
+| `GET /notifications`                         | Уведомления пользователя (фильтр непрочитанных)|
+| `PATCH /notifications/{id}/read`             | Отметить уведомление прочитанным               |
 
 Основные бизнес-правила:
 
@@ -139,6 +146,13 @@ pytest --cov=app --cov-report=term
 - Переходы статусов валидируются: задача проходит через *in progress* перед
   *done*, переоткрытие — через *in progress*; недопустимый переход — `400`.
 - Комментарий может удалить только его автор или админ доски.
+- Список задач фильтруется по статусу, приоритету, исполнителю, автору
+  (`reporter_id`) и диапазону дедлайна (`due_before`, `due_after`).
+- Рекомендации (`GET /boards/{id}/tasks/recommended`) подбирают открытые
+  задачи по смысловому пересечению с уже решёнными пользователем задачами
+  доски; без истории — неназначенный бэклог по приоритету.
+- Уведомления создаются при назначении задачи, смене статуса, смене
+  исполнителя и новых комментариях; свои действия автору не приходят.
 
 ## Структура проекта
 

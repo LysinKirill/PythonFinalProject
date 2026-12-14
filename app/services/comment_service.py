@@ -7,7 +7,7 @@ from app.models.comment import Comment
 from app.models.enums import MemberRole
 from app.models.user import User
 from app.schemas.comment import CommentCreate
-from app.services import task_service
+from app.services import notification_service, task_service
 from app.services.exceptions import NotFoundError, PermissionDeniedError
 
 
@@ -16,10 +16,21 @@ async def create_comment(
 ) -> Comment:
     """Add a comment to a task; any board member may comment."""
     # get_task also verifies board membership and the task-board relation.
-    await task_service.get_task(session, user, board_id, task_id)
+    task = await task_service.get_task(session, user, board_id, task_id)
 
     comment = Comment(task_id=task_id, author_id=user.id, text=data.text)
     session.add(comment)
+
+    # Let the assignee and the reporter know about the discussion; the
+    # commenting user itself is never notified.
+    watchers = {task.assignee_id, task.reporter_id} - {None, user.id}
+    if watchers:
+        notification_service.notify(
+            session,
+            list(watchers),
+            f"{user.first_name} {user.last_name} commented on task '{task.title}'",
+            task.id,
+        )
     await session.commit()
     await session.refresh(comment)
     return comment
