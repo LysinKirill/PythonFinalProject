@@ -4,7 +4,7 @@ from sqlalchemy import Date, DateTime, Enum, ForeignKey, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
-from app.models.enums import TaskPriority, TaskStatus
+from app.models.enums import TaskPriority, TaskStatus, TaskType
 
 
 class Task(Base):
@@ -21,6 +21,9 @@ class Task(Base):
     )
     priority: Mapped[TaskPriority] = mapped_column(
         Enum(TaskPriority, name="task_priority"), default=TaskPriority.MEDIUM, index=True
+    )
+    type: Mapped[TaskType] = mapped_column(
+        Enum(TaskType, name="task_type"), default=TaskType.FEATURE, index=True
     )
 
     assignee_id: Mapped[int | None] = mapped_column(

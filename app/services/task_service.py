@@ -5,7 +5,7 @@ from sqlalchemy import Select, case, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.board import Board, BoardMember
-from app.models.enums import TaskPriority, TaskStatus
+from app.models.enums import TaskPriority, TaskStatus, TaskType
 from app.models.task import Task
 from app.models.user import User
 from app.schemas.task import TaskCreate, TaskStatusUpdate, TaskUpdate
@@ -40,6 +40,7 @@ def _apply_filters(
     query: Select,
     status: TaskStatus | None,
     priority: TaskPriority | None,
+    task_type: TaskType | None,
     assignee_id: int | None,
     reporter_id: int | None,
     due_before: date | None,
@@ -50,6 +51,8 @@ def _apply_filters(
         query = query.where(Task.status == status)
     if priority is not None:
         query = query.where(Task.priority == priority)
+    if task_type is not None:
+        query = query.where(Task.type == task_type)
     if assignee_id is not None:
         query = query.where(Task.assignee_id == assignee_id)
     if reporter_id is not None:
@@ -93,6 +96,7 @@ async def create_task(session: AsyncSession, user: User, board_id: int, data: Ta
         title=data.title,
         description=data.description,
         priority=data.priority,
+        type=data.type,
         assignee_id=data.assignee_id,
         reporter_id=user.id,
         due_date=data.due_date,
@@ -133,6 +137,7 @@ async def list_tasks(
     board_id: int,
     status: TaskStatus | None = None,
     priority: TaskPriority | None = None,
+    task_type: TaskType | None = None,
     assignee_id: int | None = None,
     reporter_id: int | None = None,
     due_before: date | None = None,
@@ -145,7 +150,9 @@ async def list_tasks(
     await require_board_member(session, board_id, user.id)
 
     query = select(Task).where(Task.board_id == board_id)
-    query = _apply_filters(query, status, priority, assignee_id, reporter_id, due_before, due_after)
+    query = _apply_filters(
+        query, status, priority, task_type, assignee_id, reporter_id, due_before, due_after
+    )
     query = _apply_ordering(query, ordering)
     query = query.limit(limit).offset(offset)
 
@@ -170,16 +177,23 @@ async def update_task(
     if "assignee_id" in updates and updates["assignee_id"] is not None:
         await _require_assignee_is_member(session, board_id, updates["assignee_id"])
 
+    old_assignee_id = task.assignee_id
     for field, value in updates.items():
         setattr(task, field, value)
 
-    new_assignee = updates.get("assignee_id")
-    if new_assignee is not None and new_assignee != user.id:
-        notification_service.notify(
-            session,
-            [new_assignee],
-            f"{user.first_name} {user.last_name} assigned you a task '{task.title}'",
-        )
+    if "assignee_id" in updates and task.assignee_id != old_assignee_id:
+        if task.assignee_id is not None and task.assignee_id != user.id:
+            notification_service.notify(
+                session,
+                [task.assignee_id],
+                f"{user.first_name} {user.last_name} assigned you a task '{task.title}'",
+            )
+        if old_assignee_id is not None and old_assignee_id != user.id:
+            notification_service.notify(
+                session,
+                [old_assignee_id],
+                f"{user.first_name} {user.last_name} unassigned you from task '{task.title}'",
+            )
     await session.commit()
     await session.refresh(task)
     return task

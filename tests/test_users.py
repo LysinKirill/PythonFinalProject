@@ -35,6 +35,25 @@ class TestUserSearch:
 
         assert results == []
 
+    def test_search_treats_like_wildcards_literally(self, client: TestClient):
+        headers = auth_headers(client, email="alice@example.com")
+
+        # %, _ and \\ must match nothing rather than acting as LIKE wildcards.
+        for query in ("%", "_", "a%"):
+            results = client.get("/users/search", headers=headers, params={"q": query}).json()
+            assert results == [], query
+
+    def test_search_underscore_is_literal(self, client: TestClient):
+        headers = auth_headers(client, email="alice@example.com")
+        register_user(client, email="b_smith@corp.com", first_name="Robert", last_name="Downey")
+
+        by_underscore = client.get("/users/search", headers=headers, params={"q": "b_smith"}).json()
+        assert [u["email"] for u in by_underscore] == ["b_smith@corp.com"]
+
+        # If the underscore acted as a single-char wildcard, this would match too.
+        as_wildcard = client.get("/users/search", headers=headers, params={"q": "bxsmith"}).json()
+        assert as_wildcard == []
+
     def test_search_limit(self, client: TestClient):
         headers = auth_headers(client, email="base@example.com")
         for i in range(5):

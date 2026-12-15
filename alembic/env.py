@@ -10,12 +10,7 @@ from logging.config import fileConfig
 from alembic import context
 from app.core.config import get_settings
 from app.db.base import Base
-from app.models import (  # noqa: F401 - imported so all tables land in Base.metadata
-    board,
-    comment,
-    task,
-    user,
-)
+import app.models  # noqa: F401 - the package imports every model, so all tables land in Base.metadata
 from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config

@@ -35,6 +35,7 @@ BOARDS = [
         "tasks": [
             {
                 "title": "Fix database connection leak",
+                "type": "bug",
                 "description": "Пул соединений не возвращал соединения после ошибок запросов.",
                 "assignee": "alice@example.com",
                 "priority": "high",
@@ -56,6 +57,7 @@ BOARDS = [
             },
             {
                 "title": "Smoke test the installer",
+                "type": "bug",
                 "description": "Прогнать установщик на чистой машине и зафиксировать замечания.",
                 "assignee": "bob@example.com",
                 "priority": "medium",
@@ -93,6 +95,7 @@ BOARDS = [
             },
             {
                 "title": "Profile warehouse query plans",
+                "type": "improvement",
                 "description": "Разобрать топ медленных запросов и оценить потенциал индексов.",
                 "priority": "high",
                 "due_date": "2030-02-25",
@@ -105,6 +108,7 @@ BOARDS = [
             },
             {
                 "title": "Archive old partitions",
+                "type": "improvement",
                 "description": "Перенести партиции старше двух лет в холодное хранилище.",
                 "assignee": "alice@example.com",
                 "priority": "low",

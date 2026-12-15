@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user, get_session
-from app.models.enums import TaskPriority, TaskStatus
+from app.models.enums import TaskPriority, TaskStatus, TaskType
 from app.models.user import User
 from app.schemas.task import TaskCreate, TaskRead, TaskStatusUpdate, TaskUpdate
 from app.services import recommendation_service, task_service
@@ -52,6 +52,7 @@ async def list_tasks(
     board_id: int,
     status_filter: Annotated[TaskStatus | None, Query(alias="status")] = None,
     priority: TaskPriority | None = None,
+    type_filter: Annotated[TaskType | None, Query(alias="type")] = None,
     assignee_id: int | None = None,
     reporter_id: int | None = None,
     due_before: Annotated[
@@ -74,6 +75,7 @@ async def list_tasks(
             board_id,
             status=status_filter,
             priority=priority,
+            task_type=type_filter,
             assignee_id=assignee_id,
             reporter_id=reporter_id,
             due_before=due_before,

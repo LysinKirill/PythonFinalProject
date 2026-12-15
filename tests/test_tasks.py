@@ -21,6 +21,7 @@ class TestCreateTask:
         assert task["title"] == "Write docs"
         assert task["status"] == "todo"
         assert task["priority"] == "medium"
+        assert task["type"] == "feature"
         assert task["assignee_id"] is None
         assert task["reporter_id"] == board["owner_id"]
 
@@ -140,6 +141,24 @@ class TestListAndFilterTasks:
         ).json()
 
         assert [t["title"] for t in by_alice] == ["By alice"]
+
+    def test_list_tasks_filter_by_type(self, client: TestClient, board_setup):
+        alice, _, _, board = board_setup
+        create_task(client, alice, board["id"], title="Crash on save", type="bug")
+        create_task(client, alice, board["id"], title="Add export button")
+
+        bugs = client.get(f"/boards/{board['id']}/tasks?type=bug", headers=alice).json()
+
+        assert [t["title"] for t in bugs] == ["Crash on save"]
+
+    def test_create_task_invalid_type_rejected(self, client: TestClient, board_setup):
+        alice, _, _, board = board_setup
+
+        response = client.post(
+            f"/boards/{board['id']}/tasks", headers=alice, json={"title": "X", "type": "epic"}
+        )
+
+        assert response.status_code == 422
 
     def test_list_tasks_filter_by_due_date_range(self, client: TestClient, board_setup):
         alice, _, _, board = board_setup

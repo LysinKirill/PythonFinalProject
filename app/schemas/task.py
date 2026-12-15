@@ -2,7 +2,7 @@ from datetime import date, datetime
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.models.enums import TaskPriority, TaskStatus
+from app.models.enums import TaskPriority, TaskStatus, TaskType
 from app.schemas.board import _strip_or_fail
 
 
@@ -12,6 +12,7 @@ class TaskCreate(BaseModel):
     title: str = Field(min_length=1, max_length=200)
     description: str | None = Field(default=None, max_length=5000)
     priority: TaskPriority = TaskPriority.MEDIUM
+    type: TaskType = TaskType.FEATURE
     assignee_id: int | None = None
     due_date: date | None = None
 
@@ -24,6 +25,7 @@ class TaskUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=200)
     description: str | None = Field(default=None, max_length=5000)
     priority: TaskPriority | None = None
+    type: TaskType | None = None
     assignee_id: int | None = None
     due_date: date | None = None
 
@@ -50,6 +52,7 @@ class TaskRead(BaseModel):
     description: str | None
     status: TaskStatus
     priority: TaskPriority
+    type: TaskType
     assignee_id: int | None
     reporter_id: int
     due_date: date | None

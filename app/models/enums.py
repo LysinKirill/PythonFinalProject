@@ -17,6 +17,14 @@ class TaskPriority(str, enum.Enum):
     HIGH = "high"
 
 
+class TaskType(str, enum.Enum):
+    """Nature of the work: a defect, a new capability or an enhancement."""
+
+    BUG = "bug"
+    FEATURE = "feature"
+    IMPROVEMENT = "improvement"
+
+
 class MemberRole(str, enum.Enum):
     """Role of a user inside a specific board."""
 

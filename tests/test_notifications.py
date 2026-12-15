@@ -74,6 +74,19 @@ class TestNotificationGeneration:
 
         assert notifications(client, alice) == []
 
+    def test_unassignment_notifies_former_assignee(self, client: TestClient):
+        alice, bob, bob_id, board = shared_board(client)
+        task = create_task(client, alice, board["id"], title="Handed off", assignee_id=bob_id)
+
+        response = client.put(
+            f"/boards/{board['id']}/tasks/{task['id']}", headers=alice, json={"assignee_id": None}
+        )
+        assert response.status_code == 200
+        assert response.json()["assignee_id"] is None
+
+        items = notifications(client, bob)
+        assert any("unassigned you from task 'Handed off'" in i["text"] for i in items)
+
 
 class TestNotificationEndpoints:
     def test_unread_only_filter(self, client: TestClient):
