@@ -1,3 +1,4 @@
+import math
 import re
 from collections import Counter
 from collections.abc import Sequence
@@ -11,9 +12,7 @@ from app.models.task import Task
 from app.models.user import User
 from app.services.task_service import require_board_member
 
-# Words too common to say anything about task similarity; both languages of the
-# product are covered. The tokenizer drops words shorter than 3 characters, so
-# short entries like "и" or "на" are listed only for completeness.
+# Words too common to say anything about task similarity
 _STOPWORDS = frozenset(
     (
         "the a an and or of to for in on with without at by from into after before "
@@ -32,6 +31,8 @@ _PRIORITY_RANK = {
     TaskPriority.HIGH: 2,
 }
 
+_IDF_FLOOR = 1.0
+
 
 def _tokenize(task: Task) -> Counter:
     """Count meaningful lowercase words in the task title and description."""
@@ -44,17 +45,33 @@ def _tokenize(task: Task) -> Counter:
     return tokens
 
 
-def _history_profile(solved_tasks: Sequence[Task]) -> Counter:
-    """Aggregate the word profile of the tasks the user has solved."""
-    profile: Counter = Counter()
-    for task in solved_tasks:
-        profile += _tokenize(task)
-    return profile
+def _idf_scores(tasks: Sequence[Task]) -> dict[str, float]:
+    """Inverse document frequency of words across the board's tasks."""
+    document_frequency: Counter = Counter()
+    for task in tasks:
+        document_frequency.update(_tokenize(task))
+    total = len(tasks)
+    return {
+        word: max(math.log((1 + total) / (1 + df)), _IDF_FLOOR)
+        for word, df in document_frequency.items()
+    }
 
 
-def _similarity(task: Task, profile: Counter) -> int:
-    """Number of shared meaningful words between a task and the profile."""
-    return sum((_tokenize(task) & profile).values())
+def _tfidf_vector(task: Task, idf: dict[str, float]) -> dict[str, float]:
+    """TF-IDF vector of a task, normalized by the number of its tokens."""
+    tokens = _tokenize(task)
+    terms = sum(tokens.values()) or 1
+    return {word: count / terms * idf[word] for word, count in tokens.items()}
+
+
+def _cosine_similarity(vector: dict[str, float], profile: dict[str, float]) -> float:
+    """Cosine between a task vector and the user profile; 0.0 when either is empty."""
+    dot_product = sum(weight * profile.get(word, 0.0) for word, weight in vector.items())
+    vector_norm = math.sqrt(sum(weight * weight for weight in vector.values()))
+    profile_norm = math.sqrt(sum(weight * weight for weight in profile.values()))
+    if not dot_product or not vector_norm or not profile_norm:
+        return 0.0
+    return dot_product / (vector_norm * profile_norm)
 
 
 def _backlog_fallback(open_tasks: Sequence[Task], limit: int) -> list[Task]:
@@ -69,9 +86,7 @@ async def recommend_tasks(
 ) -> Sequence[Task]:
     """Recommend open board tasks to the user based on their solved tasks.
 
-    Open tasks are scored by word overlap with the tasks the user has already
-    completed on this board. Without any history (or without matches) the
-    fallback is the unassigned backlog, highest priority first.
+    Open tasks are ranked by cosine similarity between their TF-IDF vectors.
     """
     await require_board_member(session, board_id, user.id)
 
@@ -98,8 +113,15 @@ async def recommend_tasks(
         return []
 
     if solved:
-        profile = _history_profile(solved)
-        matched = [(task, _similarity(task, profile)) for task in open_tasks]
+        idf = _idf_scores([*solved, *open_tasks])
+        profile: dict[str, float] = {}
+        for task in solved:
+            for word, weight in _tfidf_vector(task, idf).items():
+                profile[word] = profile.get(word, 0.0) + weight
+
+        matched = [
+            (task, _cosine_similarity(_tfidf_vector(task, idf), profile)) for task in open_tasks
+        ]
         matched = [(task, score) for task, score in matched if score > 0]
         if matched:
             matched.sort(
